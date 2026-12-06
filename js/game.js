@@ -28,7 +28,7 @@ export function startMatch() {
   G = { mode: 'sim', opp, F: makeField(3), ban: null, pop: null, cur: null, ps: now(), wait: 1.2, settings: { ...S } };
   G.A = createInnings(opp, ME, S.ov, S.wk, 0);
   G.I = G.A;
-  ui.hideOverlays(); ui.setSkip(true); ui.showBats(false);
+  ui.hideOverlays(); ui.setInMatch(true); ui.setSkip(true); ui.showBats(false);
   paused = false; hud(G);
 }
 
@@ -42,14 +42,14 @@ export function skipSim() {
 function endSim() {
   G.mode = 'break'; ui.setSkip(false); hud(G);
   const A = G.A, tg = A.runs + 1;
-  showCard('Innings break', `${G.opp.n} made ${A.runs}/${A.wkts} from ${oversText(A.balls)} overs. You need ${tg} to win.`, A, () => {
+  showCard('Innings break', `${G.opp.n} made ${A.runs}/${A.wkts} from ${oversText(A.balls)} overs. You need ${tg} to win.`, [ui.battingTab(A), ui.bowlingTab(A, 'Your bowling')], () => {
     G.B = createInnings(ME, G.opp, G.settings.ov, G.settings.wk, tg);
     G.I = G.B; G.mode = 'bat'; G.F = makeField(G.opp.st + 1);
     ui.showBats(true); G.ph = 'wait'; G.ps = now(); G.d = null; hud(G);
   });
 }
 
-function showCard(h, p, inn, go) { paused = true; ui.showCard(h, p, ui.cardHTML(inn), go); }
+function showCard(h, p, tabs, go) { paused = true; ui.showCard(h, p, tabs, go); }
 
 // ---------- batting ----------
 function startBall() {
@@ -106,7 +106,7 @@ function nextBall() {
   if (I.balls % 6 === 0 && I.balls > 0 && G.lastCard !== I.balls) {
     G.lastCard = I.balls; G.F = makeField(G.opp.st + 1);
     const nb = I.bw[I.cb];
-    showCard(`End of over ${I.balls / 6}`, `${I.runs}/${I.wkts}. Need ${I.tg - I.runs} from ${I.ov * 6 - I.balls} balls. Next bowler: ${nb.n} (${nb.type}).`, I, () => { G.ph = 'wait'; G.ps = now(); });
+    showCard(`End of over ${I.balls / 6}`, `${I.runs}/${I.wkts}. Need ${I.tg - I.runs} from ${I.ov * 6 - I.balls} balls. Next bowler: ${nb.n} (${nb.type}).`, [ui.battingTab(I, 'Your batting'), ui.bowlingTab(I)], () => { G.ph = 'wait'; G.ps = now(); });
     return;
   }
   G.ph = 'wait'; G.ps = now();
@@ -120,7 +120,7 @@ function endMatch() {
   else if (B.runs === A.runs) { R.t++; h = 'Match tied'; p = 'Scores level.'; }
   else { R.l++; const m = A.runs - B.runs; h = 'You lost'; p = `${G.opp.n} won by ${m} run${m === 1 ? '' : 's'}.`; }
   store.save();
-  ui.showEnd(h, p, ui.cardHTML(B) + ui.cardHTML(A));
+  ui.showEnd(h, p, [ui.battingTab(B), ui.battingTab(A), ui.bowlingTab(B), ui.bowlingTab(A)]);
 }
 
 // ---------- per-frame update ----------
@@ -153,10 +153,17 @@ export function update() {
 
 // ---------- menu, pause, sound ----------
 export function openMenu() {
-  if (G.mode !== 'sim' && G.mode !== 'bat') return;
-  paused = true; ui.showMenu(true);
+  if (G.mode !== 'sim' && G.mode !== 'bat' && G.mode !== 'break') return;
+  paused = true; G.pausedFromCard = ui.cardOpen(); ui.showPause();
 }
-export function resume() { unlock(); paused = ui.cardOpen(); }
+export function resume() {
+  unlock();
+  if (G.pausedFromCard) { ui.showCardAgain(); paused = true; } else { ui.hideOverlays(); paused = false; }
+}
+export function quit() {
+  G = { mode: 'menu', F: [] }; paused = true;
+  ui.showBats(false); ui.setSkip(false); ui.setInMatch(false); ui.showHome();
+}
 export function cardDone(go) { paused = false; if (go) go(); }
 export function toggleMute() { setMuted(!isMuted()); store.get().settings.muted = isMuted(); store.save(); ui.setMuteIcon(isMuted()); }
 export function applySettings() { setMuted(store.get().settings.muted); ui.setMuteIcon(isMuted()); }

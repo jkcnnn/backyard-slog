@@ -27,6 +27,8 @@ async def main():
             pg.on('console', lambda m: m.type == 'error' and 'fonts.g' not in m.text and errors.append(m.text))
             await pg.goto(f'http://localhost:{PORT}/'); await pg.wait_for_timeout(600)
             await pg.screenshot(path=f'{OUT}/1-menu.png')
+            await pg.click('#qm'); await pg.wait_for_timeout(300)
+            await pg.screenshot(path=f'{OUT}/1b-setup.png')
             await pg.click('#play'); await pg.wait_for_timeout(2500)
             await pg.screenshot(path=f'{OUT}/2-opposition.png')
             await pg.click('#skip'); await pg.wait_for_timeout(300)
@@ -42,6 +44,8 @@ async def main():
                 if await pg.evaluate("window.__slog.game.getG().mode==='end'"): break
                 await pg.click('#cgo')
             await pg.screenshot(path=f'{OUT}/6-result.png')
+            scroll = await pg.evaluate("[...document.querySelectorAll('.scr')].filter(e => !e.hidden).map(e => e.scrollHeight - e.clientHeight)")
+            assert all(x <= 1 for x in scroll), f'screen scrolls: {scroll}'
             result = await pg.evaluate("document.getElementById('eh').textContent + ' / ' + document.getElementById('ep').textContent")
             sw = await pg.evaluate("navigator.serviceWorker.getRegistration().then(r => !!r)")
             print('Result:', result); print('Service worker registered:', sw)

@@ -5,7 +5,7 @@ import * as store from './save.js';
 import { view } from './render/view.js';
 import { drawMatch } from './render/match-view.js';
 import { drawOverhead } from './render/field-view.js';
-import { invalidateBackground } from './render/stadium.js';
+import { invalidateBackground, background } from './render/stadium.js';
 
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 
@@ -21,6 +21,7 @@ store.load();
 ui.initScreens({
   play: game.startMatch,
   resume: game.resume,
+  quit: game.quit,
   openMenu: game.openMenu,
   skip: game.skipSim,
   cardDone: game.cardDone,
@@ -62,14 +63,11 @@ const isTouch = () => matchMedia('(pointer: coarse)').matches;
 document.addEventListener('pointerup', () => { if (isTouch() && (isPortrait() || (!document.fullscreenElement && !isStandalone()))) goLandscape(); }, true);
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && !ui.menuOpen() && !ui.cardOpen()) game.openMenu();
+  if (document.hidden && !ui.anyOpen()) game.openMenu();
 });
 
-function drawIdle() {
-  const g = ctx.createLinearGradient(0, 0, 0, view.H);
-  g.addColorStop(0, '#22314d'); g.addColorStop(1, '#3a9a3e');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, view.W, view.H);
-}
+// Behind the home screens: the empty ground.
+function drawIdle() { ctx.drawImage(background(), 0, 0, view.W, view.H); }
 
 let last = performance.now();
 function loop(ts) {
@@ -83,7 +81,7 @@ function loop(ts) {
 }
 
 try { document.fonts.ready.then(invalidateBackground); } catch (e) { /* older browsers */ }
-ui.showMenu(false);
+ui.showHome();
 requestAnimationFrame(loop);
 
 // Offline support and install as a home-screen app (only works over https or localhost).
@@ -92,4 +90,4 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 // Exposed for automated tests only.
-window.__slog = { game };
+window.__slog = { game, ui };

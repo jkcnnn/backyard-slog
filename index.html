@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="stage">
+<div id="stage" class="idle">
 <canvas id="cv" aria-label="Cricket batting game"></canvas>
 <div class="hud" id="hud">
   <div class="box sb">
@@ -42,44 +42,72 @@
 </div>
 <p class="rot">Turn your phone sideways for the full view.</p>
 
-<section id="menu" class="ov" aria-label="Menu"><div class="in">
-  <h1>Backyard <em>Slog</em></h1>
-  <p>They bat first and set the target. You chase it. Tap <b>Leg</b> or <b>Off</b> just before the ball reaches you: the right side with clean timing goes for six.</p>
-  <h3>Opponent</h3>
-  <div class="teams" id="teams"></div>
-  <div class="opts">
-    <div><h3>Overs</h3><div class="seg" id="sov"></div></div>
-    <div><h3>Wickets</h3><div class="seg" id="swk"></div></div>
+<!-- Screens: each fills a landscape phone with no scrolling. Only one shows at a time. -->
+<section id="home" class="scr home" aria-label="Home">
+  <header><span></span><div class="tools"><button class="ib" data-go="help" aria-label="How to play">?</button><button class="ib" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
+  <div class="hbody">
+    <div class="brand"><h1>Backyard <em>Slog</em></h1><p>They bat first and set the target. You chase it, one ball at a time.</p><div class="rec" id="rec"></div></div>
+    <div class="modes" id="modes">
+      <button class="mode main" id="qm"><b>Quick match</b><span>Pick an opponent and chase their score</span></button>
+    </div>
   </div>
-  <div class="btns"><button class="big" id="play">Start match</button><button class="sec" id="resume" hidden>Resume</button></div>
-  <p class="rec" id="rec"></p>
-  <details class="backup"><summary>Backup and restore</summary>
-    <p>Your settings, record and (later) teams and league live on this phone. Copy the backup code somewhere safe, or paste one in to restore.</p>
-    <textarea id="bcode" aria-label="Backup code" spellcheck="false"></textarea>
-    <div class="btns"><button class="sec" id="bexport">Show and copy code</button><button class="sec" id="bimport">Restore from code</button></div>
-    <p id="bmsg" role="status"></p>
-  </details>
+</section>
+
+<section id="setup" class="scr" hidden aria-label="Quick match">
+  <header><button class="ib" data-go="home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Quick match</h2><span></span></header>
+  <div class="sbody">
+    <div class="teams" id="teams" role="radiogroup" aria-label="Opponent"></div>
+    <div class="side">
+      <div><h3>Overs</h3><div class="seg" id="sov"></div></div>
+      <div><h3>Wickets</h3><div class="seg" id="swk"></div></div>
+      <button class="big" id="play">Start match</button>
+    </div>
+  </div>
+</section>
+
+<section id="help" class="scr" hidden aria-label="How to play">
+  <header><button class="ib" data-go="home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>How to play</h2><span></span></header>
   <ul class="how">
-    <li><b>Left button</b><span>Leg side: for balls on the pads or stumps. Flicks, pulls, hooks, sweeps.</span></li>
-    <li><b>Right button</b><span>Off side: for balls outside off stump. Drives and cuts.</span></li>
-    <li><b>Timing</b><span>Perfect is six, good is four, then two or three, then caught.</span></li>
-    <li><b>Wrong side</b><span>Across the line at a full ball on the stumps: bowled or LBW.</span></li>
-    <li><b>No tap</b><span>Safe outside off. On the stumps, you're out.</span></li>
-    <li><b>Keyboard</b><span>Left and right arrows, or A and D</span></li>
+    <li><b>Left button</b><span>Leg side, for balls on the pads or stumps: flicks, pulls, hooks, sweeps.</span></li>
+    <li><b>Right button</b><span>Off side, for balls outside off stump: drives and cuts.</span></li>
+    <li><b>Timing</b><span>Tap just before the ball reaches you. Perfect is six, good is four, then two or three, then caught.</span></li>
+    <li><b>Wrong side</b><span>Playing across the line at a full ball on the stumps usually gets you bowled or LBW.</span></li>
+    <li><b>No tap</b><span>Safe outside off stump. On the stumps, you're out.</span></li>
+    <li><b>Keyboard</b><span>Left and right arrows, or A and D.</span></li>
   </ul>
-</div></section>
-<section id="cardv" class="ov" hidden aria-live="polite"><div class="in">
-  <h2 id="ch"></h2>
-  <p id="cp"></p>
-  <div id="cbody"></div>
-  <div class="btns"><button class="big" id="cgo">Continue</button></div>
-</div></section>
-<section id="endv" class="ov" hidden aria-live="polite"><div class="in">
-  <h2 id="eh"></h2>
-  <p id="ep"></p>
-  <div class="btns"><button class="big" id="eagain">Rematch</button><button class="sec" id="emenu">New match</button></div>
-  <div id="ebody"></div>
-</div></section>
+</section>
+
+<section id="settings" class="scr" hidden aria-label="Settings">
+  <header><button class="ib" data-go="home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2><span></span></header>
+  <div class="setbody">
+    <div class="row"><b>Sound</b><div class="seg" id="ssound"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+    <div class="backup">
+      <b>Backup and restore</b>
+      <p>Your settings and record live on this phone. Copy the backup code somewhere safe, or paste one in to restore.</p>
+      <textarea id="bcode" aria-label="Backup code" spellcheck="false"></textarea>
+      <div class="btns"><button class="sec" id="bexport">Copy backup code</button><button class="sec" id="bimport">Restore from code</button><span id="bmsg" role="status"></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="pausev" class="scr dim" hidden aria-label="Paused">
+  <div class="dialog"><h2>Paused</h2>
+    <button class="big" id="resume">Resume</button>
+    <div class="btns"><button class="sec" id="restart">Restart match</button><button class="sec" id="quit">Quit to home</button></div>
+  </div>
+</section>
+
+<section id="cardv" class="scr" hidden aria-live="polite">
+  <header class="ch"><div><h2 id="ch"></h2><p id="cp"></p></div><button class="big" id="cgo">Continue</button></header>
+  <div class="tabs" id="ctabs" role="tablist"></div>
+  <div class="cbody" id="cbody"></div>
+</section>
+
+<section id="endv" class="scr" hidden aria-live="polite">
+  <header class="ch"><div><h2 id="eh"></h2><p id="ep"></p></div><div class="btns"><button class="sec" id="emenu">Home</button><button class="big" id="eagain">Rematch</button></div></header>
+  <div class="tabs" id="etabs" role="tablist"></div>
+  <div class="cbody" id="ebody"></div>
+</section>
 
 <script type="module" src="js/main.js"></script>
 </body>
