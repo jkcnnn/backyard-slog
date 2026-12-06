@@ -1,0 +1,10 @@
+{
+  "name": "backyard-slog",
+  "private": true,
+  "type": "module",
+  "description": "A Stick Cricket-style batting game for phones. Plain ES modules, no build step.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "python3 -m http.server 8080"
+  }
+}

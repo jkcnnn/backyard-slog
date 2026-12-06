@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0f1d33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Backyard Slog</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+<canvas id="cv" aria-label="Cricket batting game"></canvas>
+<div class="hud" id="hud">
+  <div class="box sb">
+    <div class="hd"><span id="hT">BXI 0/0</span><span id="hT2"></span></div>
+    <div class="rw"><span id="hRl">Run rate</span><span id="hRv">0.0</span></div>
+    <div class="rw"><span id="b1n"></span><span id="b1r">0</span></div>
+    <div class="rw"><span id="b2n"></span><span id="b2r">0</span></div>
+  </div>
+  <div class="box six"><small>Sixes</small><b id="h6">0</b></div>
+  <div class="box ovb">
+    <div class="hd"><span>Overs</span><b id="hO">0.0 (10)</b></div>
+    <div class="rw"><span id="hB">-</span><span id="hBt"></span></div>
+    <div class="dots" id="dots"></div>
+  </div>
+</div>
+<button class="bat" id="bl" aria-label="Leg side shot" hidden><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".85"><circle cx="30" cy="11" r="6" fill="#fff" stroke="none"/><path d="M30 18l-2 18 8 12M28 36l-8 14M30 22l12 2 14-10M42 24l6-4"/><path d="M48 20l10-8" stroke-width="6"/></svg></button>
+<button class="bat" id="br" aria-label="Off side shot" hidden><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".85"><circle cx="30" cy="11" r="6" fill="#fff" stroke="none"/><path d="M30 18l-2 18 8 12M28 36l-8 14M30 22l12 2 14-10M42 24l6-4"/><path d="M48 20l10-8" stroke-width="6"/></svg></button>
+<div class="ctl">
+  <button id="skip" hidden>Skip</button>
+  <button id="mute" aria-label="Sound on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="wav" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <button id="pause">Menu</button>
+</div>
+</div>
+<p class="rot">Turn your phone sideways for the full view.</p>
+
+<section id="menu" class="ov" aria-label="Menu"><div class="in">
+  <h1>Backyard <em>Slog</em></h1>
+  <p>They bat first and set the target. You chase it. Tap <b>Leg</b> or <b>Off</b> just before the ball reaches you: the right side with clean timing goes for six.</p>
+  <h3>Opponent</h3>
+  <div class="teams" id="teams"></div>
+  <div class="opts">
+    <div><h3>Overs</h3><div class="seg" id="sov"></div></div>
+    <div><h3>Wickets</h3><div class="seg" id="swk"></div></div>
+  </div>
+  <div class="btns"><button class="big" id="play">Start match</button><button class="sec" id="resume" hidden>Resume</button></div>
+  <p class="rec" id="rec"></p>
+  <details class="backup"><summary>Backup and restore</summary>
+    <p>Your settings, record and (later) teams and league live on this phone. Copy the backup code somewhere safe, or paste one in to restore.</p>
+    <textarea id="bcode" aria-label="Backup code" spellcheck="false"></textarea>
+    <div class="btns"><button class="sec" id="bexport">Show and copy code</button><button class="sec" id="bimport">Restore from code</button></div>
+    <p id="bmsg" role="status"></p>
+  </details>
+  <ul class="how">
+    <li><b>Left button</b><span>Leg side: for balls on the pads or stumps. Flicks, pulls, hooks, sweeps.</span></li>
+    <li><b>Right button</b><span>Off side: for balls outside off stump. Drives and cuts.</span></li>
+    <li><b>Timing</b><span>Perfect is six, good is four, then two or three, then caught.</span></li>
+    <li><b>Wrong side</b><span>Across the line at a full ball on the stumps: bowled or LBW.</span></li>
+    <li><b>No tap</b><span>Safe outside off. On the stumps, you're out.</span></li>
+    <li><b>Keyboard</b><span>Left and right arrows, or A and D</span></li>
+  </ul>
+</div></section>
+<section id="cardv" class="ov" hidden aria-live="polite"><div class="in">
+  <h2 id="ch"></h2>
+  <p id="cp"></p>
+  <div id="cbody"></div>
+  <div class="btns"><button class="big" id="cgo">Continue</button></div>
+</div></section>
+<section id="endv" class="ov" hidden aria-live="polite"><div class="in">
+  <h2 id="eh"></h2>
+  <p id="ep"></p>
+  <div class="btns"><button class="big" id="eagain">Rematch</button><button class="sec" id="emenu">New match</button></div>
+  <div id="ebody"></div>
+</div></section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

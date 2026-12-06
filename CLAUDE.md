@@ -1,0 +1,71 @@
+# Backyard Slog
+
+A Stick Cricket-style batting game for Jake's phone, for personal use. The opposition bats first in a
+sped-up overhead simulation; you chase their score from a low camera behind the stumps, tapping Leg or
+Off as the ball arrives. Hosted on GitHub Pages as an installable landscape app.
+
+- Roadmap, decisions and feature order: https://claude.ai/artifact/GgC824fLG8Lo8QZs38sB33 (a Claude Doc).
+  Read it before starting a feature; update its feature table Status when a feature is done.
+- Original prototype (single file, before this repo): https://claude.ai/artifact/GQdEmBeKGLynt5kVsbKuTu
+
+## How we work (one feature at a time)
+
+1. Pick the next row in the roadmap's feature table unless Jake redirects.
+2. Post a short brief: what will be built, 2-3 decisions with a suggested default each.
+3. Build, run the tests, look at the smoke-test screenshots, push to `main` (Pages redeploys).
+4. Jake plays on his phone and sends notes. For feel (timing, animation, look) he sends a screen
+   recording of the original game; compare frame by frame (extract frames with ffmpeg).
+5. One or two tuning rounds, then mark the row Done in the roadmap.
+New ideas raised mid-feature go in the roadmap's parking lot, not into the current build.
+
+## Running and testing
+
+- Serve locally: `python3 -m http.server 8080` then open http://localhost:8080 (modules don't load from file://).
+- Engine tests: `npm test` (Node 18+, no installs).
+- Browser smoke test: `python3 tests/smoke.py` plays a whole match in a landscape phone-sized window,
+  fails on any page error, and writes screenshots to `tests/out/` (git-ignored). Look at them.
+- `window.__slog.game` exposes the game for tests (getG, now, shot).
+
+## Layout
+
+No build step: plain ES modules, served as-is.
+
+| Path | What |
+| --- | --- |
+| `js/config.js` | **All game-feel numbers**: timing windows, ball speeds, lengths, camera, sim weights. Tune here only. |
+| `js/engine/` | Pure logic, no DOM: `innings.js` (scorebook), `delivery.js` (ball flight, judging shots), `field.js`, `sim.js` (opposition innings). Unit-tested. |
+| `js/game.js` | Match flow and state `G`. The only place that changes game state. |
+| `js/render/` | Drawing only, reads `G`: `view.js` (camera projection + helpers), `rig.js` (shared character skeleton, poses, drawing), `stadium.js` (cached background, venue colours), `match-view.js` (batting view), `field-view.js` (overhead view). |
+| `js/ui/` | DOM: `hud.js` (scoreboard), `screens.js` (menu, scorecards, end screen, backup). |
+| `js/data/teams.js` | Teams and invented player names. |
+| `js/save.js` | Versioned save in localStorage, backup code export/import. Bump `VERSION` and add a `migrate` step when its shape changes. |
+| `sw.js` | Offline cache. **Bump `VERSION` and update `FILES` whenever files are added or renamed.** |
+| `manifest.webmanifest` | Home-screen app: fullscreen, landscape. |
+
+## Rules of the game (from the original's data)
+
+Each delivery has a correct side (`d.best`: leg for balls on the pads or stumps, off outside off stump).
+Correct side by timing tier: perfect 6, good 4, fair 2 or 3, poor caught or 2. Wrong side: perfect 4 or 2,
+good 2, fair caught or 0, poor caught; across the line at a full or good-length ball on the stumps is
+usually bowled or LBW. No tap: safe outside off, out if it would hit the stumps. The swing reaches the ball
+`SWING_LEAD` (0.14 s) after the tap. Windows narrow 5% per opposition star.
+
+## Decisions so far (details in the roadmap)
+
+- Landscape only. Camera fixed for every shot.
+- Art: match the original's cartoon style closely (tall lanky players, small heads, caricature faces, one-colour
+  kit with contrasting shoulder accent, white gloves/pads/shoes, thin dark outlines, flat colour). Drawn in
+  code on the shared rig; don't lift images from the original game's files.
+- Stadiums: four presets (local park, small, medium, large), recoloured in the home team's colours. Ground size is a
+  minor influence: smaller grounds widen the timing window for a 4 or 6.
+- Captain: custom appearance, left or right-handed, star batting ability that improves timing.
+- League: one game against each team, then a play-off series (defaults: 8 teams, 10 overs, top-4 semis + final).
+- Training: timing meter first; pick fast, medium or spin and face 3 overs.
+- Backyard mode: normal rules plus one: a perfectly timed shot is six and out (lost over the neighbour's fence).
+- All team and player names are invented; don't use real players or the original's branding.
+
+## Conventions
+
+- Readable code over clever code; this repo is maintained across many sessions.
+- Engine functions take an optional random source `r` so tests are repeatable.
+- Every on-screen control is at least 44px; check the smoke screenshots at 844x390.
