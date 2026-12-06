@@ -45,6 +45,22 @@ addEventListener('keydown', e => {
   else return;
   e.preventDefault();
 });
+// Landscape on phones: the manifest locks orientation only when Chrome installs the game as an app.
+// Otherwise, go full-screen and lock to landscape on the first tap (Android allows the lock only in
+// full screen, and only from a tap). iPhones ignore this; there the rotate hint shows instead.
+const isPortrait = () => matchMedia('(orientation: portrait)').matches;
+const isStandalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+async function goLandscape() {
+  try {
+    if (!isStandalone() && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    }
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+  } catch (e) { /* not supported here: the rotate hint covers it */ }
+}
+const isTouch = () => matchMedia('(pointer: coarse)').matches;
+document.addEventListener('pointerup', () => { if (isTouch() && (isPortrait() || (!document.fullscreenElement && !isStandalone()))) goLandscape(); }, true);
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && !ui.menuOpen() && !ui.cardOpen()) game.openMenu();
 });
