@@ -4,7 +4,7 @@ A rebuild of Stick Cricket 2 for Jake's phone, for personal use (the original is
 and doesn't run on modern Android). It plays with the art, animations, ball flights and rules from
 Jake's own copy of the SC2 APK, which he loads on his phone through the "Load game files" screen; the
 files are unpacked in the browser and kept in IndexedDB on that phone. **Never commit, upload or
-publish anything from the APK** (images, JSON, sounds, or data derived from them): the repo and the
+publish anything from the APK** (images, JSON, sounds or any other file from it): the repo and the
 GitHub Pages site are public. Hosted on GitHub Pages as an installable landscape app.
 
 The earlier self-drawn game (quick match, overhead simulation, js/game.js and js/render/) is still in
