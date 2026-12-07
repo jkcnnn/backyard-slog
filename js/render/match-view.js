@@ -7,7 +7,7 @@
 //    The hit ball blends from the first to the second over its first ~15 m, so ball and fielders meet.
 import { view, project as P, line, lerpP, pill } from './view.js';
 import { drawFigure, drawFigureAt, drawBat, STAND, READY, CATCH, runnerPose } from './rig.js';
-import { batterPose } from './batter.js';
+import { batterPose, drawBatterFigure } from './batter.js';
 import { background } from './stadium.js';
 import { BOWLER_TYPES, PITCH, CAMERA } from '../config.js';
 import { ballAt, ballAtZ } from '../engine/delivery.js';
@@ -43,14 +43,9 @@ function bowlerPose(G, t) {
 
 // ---- batter ----
 function drawBatter(c, G, t) {
-  const team = G.I.bat, { J, bat } = batterPose(G, t), g = P(BATTER_X, 0, 0);
+  const team = G.I.bat, g = P(BATTER_X, 0, 0);
   const style = { body: team.c, legs: team.c, acc: team.c2, sleeve: '#ffffff', pads: true, gloves: true, helmet: team.c, hair: '#6b3b1f', face: 1 };
-  drawFigure(c, g.x, g.y, g.s, J, style);
-  const hands = { x: g.x + J.hf[0] * g.s, y: g.y - J.hf[1] * g.s };   // top hand at the top of the handle
-  drawBat(c, hands, bat, g.s, 1);
-  // front glove over the handle
-  c.fillStyle = '#151a28'; c.beginPath(); c.arc(hands.x, hands.y, 0.06 * g.s + 1.5, 0, 7); c.fill();
-  c.fillStyle = '#ffffff'; c.beginPath(); c.arc(hands.x, hands.y, 0.06 * g.s, 0, 7); c.fill();
+  drawBatterFigure(c, g.x, g.y, g.s, batterPose(G, t), style);
 }
 
 // ---- stumps and ball ----

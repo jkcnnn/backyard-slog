@@ -209,6 +209,23 @@ export function drawFigureAt(c, px, pz, J, o) {
 
 // The bat: dark-red grip, pale blade with a red label, drawn from the hands along angle (0 = down,
 // 90 = forward, 180 = up), in the figure's facing direction.
+// The batter's bat, drawn from the top of the handle. len is the length seen on screen in metres
+// (shorter when the bat points towards or away from the camera); the handle is the top 27%.
+export function drawBatFrom(c, top, angleDeg, len, sc) {
+  const a = angleDeg * Math.PI / 180, ux = Math.sin(a), uy = Math.cos(a);   // screen: y down
+  const at = f => ({ x: top.x + ux * f * len * sc, y: top.y + uy * f * len * sc });
+  const g1 = at(0.27), tip = at(1), wide = Math.max(4, 0.1 * sc), thin = Math.max(2, 0.045 * sc);
+  c.lineCap = 'round';
+  c.strokeStyle = OL; c.lineWidth = thin + olw; c.beginPath(); line(c, top, g1); c.stroke();
+  c.strokeStyle = '#b02a24'; c.lineWidth = thin; c.beginPath(); line(c, top, g1); c.stroke();
+  if (len * sc < 2) return;
+  c.lineCap = 'butt';
+  c.strokeStyle = OL; c.lineWidth = wide + olw * 2; c.beginPath(); line(c, g1, tip); c.stroke();
+  c.strokeStyle = '#f0d9a6'; c.lineWidth = wide; c.beginPath(); line(c, g1, tip); c.stroke();
+  c.strokeStyle = '#d8342b'; c.beginPath(); line(c, at(0.34), at(0.52)); c.stroke();
+  c.lineCap = 'round';
+}
+
 export function drawBat(c, hands, angleDeg, sc, dir = 1) {
   const a = angleDeg * Math.PI / 180, ux = Math.sin(a) * dir, uy = Math.cos(a);   // screen: y down
   const at = d => ({ x: hands.x + ux * d * sc, y: hands.y + uy * d * sc });
