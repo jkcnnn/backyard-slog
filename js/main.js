@@ -19,6 +19,7 @@ const ro = new ResizeObserver(resize); ro.observe(cv); resize();
 
 store.load();
 ui.initScreens({
+  start: () => { goLandscape(); game.applySettings(); },
   play: game.startMatch,
   resume: game.resume,
   quit: game.quit,
@@ -81,8 +82,7 @@ function loop(ts) {
 }
 
 try { document.fonts.ready.then(invalidateBackground); } catch (e) { /* older browsers */ }
-ui.showHome();
-requestAnimationFrame(loop);
+requestAnimationFrame(loop);   // the splash screen shows first; its Start button goes full screen
 
 // Offline support and install as a home-screen app (only works over https or localhost).
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

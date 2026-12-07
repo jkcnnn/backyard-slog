@@ -26,6 +26,8 @@ async def main():
             pg.on('pageerror', lambda e: errors.append(str(e)))
             pg.on('console', lambda m: m.type == 'error' and 'fonts.g' not in m.text and errors.append(m.text))
             await pg.goto(f'http://localhost:{PORT}/'); await pg.wait_for_timeout(600)
+            await pg.screenshot(path=f'{OUT}/0-start.png')
+            await pg.click('#start'); await pg.wait_for_timeout(300)
             await pg.screenshot(path=f'{OUT}/1-menu.png')
             await pg.click('#qm'); await pg.wait_for_timeout(300)
             await pg.screenshot(path=f'{OUT}/1b-setup.png')

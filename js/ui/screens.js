@@ -8,13 +8,14 @@ import { esc } from '../util.js';
 import * as store from '../save.js';
 
 const $ = id => document.getElementById(id);
-const SCREENS = ['home', 'setup', 'help', 'settings', 'pausev', 'cardv', 'endv'];
+const SCREENS = ['splash', 'home', 'setup', 'help', 'settings', 'pausev', 'cardv', 'endv'];
 let A = {};          // actions from game.js
 let cardGo = null;   // what Continue on the scorecard does
 
 export function initScreens(actions) {
   A = actions;
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go === 'home' ? 'home' : b.dataset.go)));
+  $('start').addEventListener('click', () => { A.start(); show('home'); });
   $('qm').addEventListener('click', showSetup);
   $('teams').addEventListener('click', e => {
     const b = e.target.closest('.team'); if (!b) return;

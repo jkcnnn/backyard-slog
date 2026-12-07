@@ -43,7 +43,11 @@
 <p class="rot">Turn your phone sideways for the full view.</p>
 
 <!-- Screens: each fills a landscape phone with no scrolling. Only one shows at a time. -->
-<section id="home" class="scr home" aria-label="Home">
+<section id="splash" class="scr splash" aria-label="Start">
+  <div class="sp"><h1>Backyard <em>Slog</em></h1><button class="big" id="start">Start</button></div>
+</section>
+
+<section id="home" class="scr home" hidden aria-label="Home">
   <header><span></span><div class="tools"><button class="ib" data-go="help" aria-label="How to play">?</button><button class="ib" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
   <div class="hbody">
     <div class="brand"><h1>Backyard <em>Slog</em></h1><p>They bat first and set the target. You chase it, one ball at a time.</p><div class="rec" id="rec"></div></div>
