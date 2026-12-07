@@ -13,6 +13,7 @@ import * as store from './save.js';
 import { sfx, unlock, setMuted, isMuted } from './audio.js';
 import { hud } from './ui/hud.js';
 import * as ui from './ui/screens.js';
+import { shotFor } from './render/batter.js';
 
 let G = { mode: 'menu', F: [] };
 let clock = 0, paused = true;
@@ -58,7 +59,7 @@ function startBall() {
   G.win = timingWindows(G.opp.st);
   G.thit = G.d.thit;
   G.ph = 'runup'; G.t0 = now(); G.rel = G.t0 + BOWLER_TYPES[G.d.type].ru + 0.2;
-  G.sw = null; G.res = false; G.miss = false; G.out = null; G.bowled = null; G.force = null; G.pop = null; G.note = null;
+  G.sw = null; G.res = false; G.miss = false; G.out = null; G.bowled = null; G.force = null; G.pop = null; G.note = null; G.relaxAt = null;
   hud(G);
 }
 
@@ -67,7 +68,7 @@ export function shot(side) {
   if (G.mode !== 'bat' || G.ph !== 'flight' || G.sw) return;
   const t = now() - G.rel;
   if (t < 0.05) return;
-  G.sw = { side, t, at: now() };
+  G.sw = { side, t, at: now(), shot: shotFor(G.d, side) };
 }
 
 function contact() {
@@ -80,8 +81,9 @@ function contact() {
   G.out = shotPath(G.F, G.d, G.sw.side, r, dt / G.win.q);
   G.ph = 'hit'; G.ps = now();
   sfx(r === 'C' || r === 0 ? 'edge' : 'crack');
-  G.pop = { txt: r === 'C' ? 'OUT' : String(r), col: r === 'C' ? '#ffffff' : '#e8241c', t: now() + 0.12, out: r === 'C' };
-  if (r === 'C') G.note = { txt: 'Caught at ' + G.F[G.out.catcher].n, t: now() + 0.3 };
+  // The run number pops as the ball lands (about 1 s after contact in the reference); a catch shows when taken.
+  if (r === 'C') { G.pop = { txt: 'OUT', col: '#ffffff', t: now() + G.out.dur * 0.9, out: true }; G.note = { txt: 'Caught at ' + G.F[G.out.catcher].n, t: now() + G.out.dur * 0.9 }; }
+  else if (r !== 0) G.pop = { txt: String(r), col: '#e8241c', t: now() + G.out.dur * 0.75, out: false };
 }
 
 function passed() {
@@ -97,7 +99,7 @@ function finish(res) {
   addBall(G.B, res);
   if (res.runs >= 4) sfx('crowd');
   if (res.how) sfx('wicket');
-  G.ph = 'result'; G.ps = now(); hud(G);
+  G.ph = 'result'; G.ps = now(); G.relaxAt = now() + 0.5; hud(G);
 }
 
 function nextBall() {

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- Pose sheet: every batting shot at its key moments, plus fielders and the bowler.
+     Open via the local server: http://localhost:8080/tests/poses.html -->
+<html><head><meta charset="utf-8"><title>Pose sheet</title>
+<style>body{margin:0;background:#3f9a3a;font:14px sans-serif;color:#fff}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import { drawFigure, drawBat, STAND, READY, CATCH, runnerPose } from '../js/render/rig.js';
+import { batterPose, SHOTS } from '../js/render/batter.js';
+const shots = Object.keys(SHOTS), times = [0, 0.07, 0.14, 0.2, 0.28, 0.6];
+const cw = 170, ch = 250, c = document.getElementById('c'), x = c.getContext('2d');
+c.width = cw * (times.length + 1); c.height = ch * (shots.length + 1);
+x.fillStyle = '#3f9a3a'; x.fillRect(0, 0, c.width, c.height);
+const team = { c: '#7c3fb0', c2: '#ffcf3a' };
+const style = { body: team.c, legs: team.c, acc: team.c2, sleeve: '#ffffff', pads: true, gloves: true, helmet: team.c, hair: '#6b3b1f', face: 1 };
+shots.forEach((shot, r) => {
+  x.fillStyle = '#fff'; x.fillText(shot, 8, r * ch + 20);
+  times.forEach((tt, i) => {
+    const G = { sw: { shot, at: 0 }, mode: 'bat' }, { J, bat } = batterPose(G, tt);
+    const sx = (i + 1) * cw + 60, sy = r * ch + ch - 20, sc = 110;
+    drawFigure(x, sx, sy, sc, J, style);
+    drawBat(x, { x: sx + J.hb[0] * sc, y: sy - J.hb[1] * sc }, bat, sc, 1);
+    x.fillStyle = '#fff'; x.fillText(tt.toFixed(2) + 's', (i + 1) * cw + 8, r * ch + 20);
+  });
+});
+const r = shots.length, fs = { body: '#c8302a', legs: '#f4f1e6', acc: '#ffcf3a', cap: '#c8302a', front: true };
+[['stand', STAND], ['ready', READY], ['catch', CATCH], ['run', runnerPose(1)], ['run', runnerPose(2.5)]].forEach(([n, J], i) => {
+  drawFigure(x, (i + 1) * cw + 60, r * ch + ch - 20, 110, J, fs); x.fillStyle = '#fff'; x.fillText(n, (i + 1) * cw + 8, r * ch + 20);
+});
+const G = { sw: null, mode: 'bat', ph: 'wait' }, { J, bat } = batterPose(G, 0);
+drawFigure(x, 60, r * ch + ch - 20, 110, J, style); drawBat(x, { x: 60 + J.hb[0] * 110, y: r * ch + ch - 20 - J.hb[1] * 110 }, bat, 110, 1);
+x.fillStyle = '#fff'; x.fillText('stance', 8, r * ch + 20);
+window.done = true;
+</script></body></html>

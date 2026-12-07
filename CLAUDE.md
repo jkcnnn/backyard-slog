@@ -35,7 +35,7 @@ No build step: plain ES modules, served as-is.
 | `js/config.js` | **All game-feel numbers**: timing windows, ball speeds, lengths, camera, sim weights. Tune here only. |
 | `js/engine/` | Pure logic, no DOM: `innings.js` (scorebook), `delivery.js` (ball flight, judging shots), `field.js`, `sim.js` (opposition innings). Unit-tested. |
 | `js/game.js` | Match flow and state `G`. The only place that changes game state. |
-| `js/render/` | Drawing only, reads `G`: `view.js` (camera projection + helpers), `rig.js` (shared character skeleton, poses, drawing), `stadium.js` (cached background, venue colours), `match-view.js` (batting view), `field-view.js` (overhead view). |
+| `js/render/` | Drawing only, reads `G`: `view.js` (camera projection + helpers), `rig.js` (shared character skeleton, cartoon drawing, bat), `batter.js` (keyframed batting shots; tune poses there and check them on `tests/poses.html`), `stadium.js` (cached background, venue colours), `match-view.js` (batting view), `field-view.js` (overhead view). |
 | `js/ui/` | DOM: `hud.js` (scoreboard), `screens.js` (home, quick-match setup, help, settings and backup, pause, tabbed scorecards, end screen). Every screen must fit a landscape phone with no scrolling; long scorecards shrink their text to fit. |
 | `js/data/teams.js` | Teams and invented player names. |
 | `js/save.js` | Versioned save in localStorage, backup code export/import. Bump `VERSION` and add a `migrate` step when its shape changes. |

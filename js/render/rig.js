@@ -1,23 +1,33 @@
 // The shared character rig. Every player (batter, bowler, fielder, umpire) is the same skeleton:
-// named joints in metres, x to the player's front, y up, measured from the point between the feet.
-//   fb/ff = back/front foot, kb/kf = knees, hip, neck, head, eb/hb = back elbow/hand, ef/hf = front elbow/hand.
+// named joints in metres, measured from the point between the feet, y up.
+//   fb/ff = back/front foot, kb/kf = knees, hip, neck (top of the spine, at the shoulders), head,
+//   eb/hb = back elbow/hand, ef/hf = front elbow/hand.
+// Side-on figures (the batter) have x pointing the way they face; front-on figures (bowler, fielders,
+// umpire) have x pointing to screen right.
 // A pose is a map of joint -> [x, y]. Animation = keyframed poses blended with lerpPose / samplePoses.
-// Appearance (kit colours, pads, helmet, skin) is a separate style object, so kits and custom
-// captains can change the look without touching animation.
-import { project, line, lerpP, shade } from './view.js';
+// Appearance is a separate style object, so kits and custom captains change the look, not the animation.
+//
+// Art direction (from the reference): tall and lanky, thin tapered limbs, narrow torso, small head,
+// caricature face with a big nose, flat colour with thin dark outlines.
+import { project, line } from './view.js';
 import { lerp } from '../util.js';
 
 export const JOINTS = ['fb', 'kb', 'ff', 'kf', 'hip', 'neck', 'head', 'eb', 'hb', 'ef', 'hf'];
 
-export const STAND = { fb: [-.1, 0], kb: [-.08, .5], ff: [.1, 0], kf: [.08, .5], hip: [0, .95], neck: [0, 1.5], head: [0, 1.68], eb: [-.2, 1.2], hb: [-.15, 1], ef: [.2, 1.2], hf: [.15, 1] };
+// Front-on standing pose.
+export const STAND = { fb: [-.1, 0], kb: [-.09, .55], ff: [.1, 0], kf: [.09, .55], hip: [0, 1.0], neck: [0, 1.58], head: [0, 1.77], eb: [-.17, 1.28], hb: [-.15, 1.0], ef: [.17, 1.28], hf: [.15, 1.0] };
+// Fielder walking in / ready: knees bent, hands forward.
+export const READY = { fb: [-.16, 0], kb: [-.14, .5], ff: [.16, 0], kf: [.14, .5], hip: [0, .92], neck: [0, 1.48], head: [0, 1.67], eb: [-.2, 1.15], hb: [-.12, .9], ef: [.2, 1.15], hf: [.12, .9] };
+// Arms up: a catch taken.
+export const CATCH = { fb: [-.12, 0], kb: [-.1, .55], ff: [.12, 0], kf: [.1, .55], hip: [0, 1.0], neck: [0, 1.58], head: [0, 1.77], eb: [-.24, 1.78], hb: [-.22, 2.08], ef: [.24, 1.78], hf: [.22, 2.08] };
 
 export function runnerPose(ph) {
-  const b = Math.abs(Math.sin(ph)) * 0.05, s = Math.sin(ph);
+  const b = Math.abs(Math.sin(ph)) * 0.06, s = Math.sin(ph);
   return {
-    fb: [-.1, .05 * Math.max(0, s)], kb: [-.1, .5 + .14 * Math.max(0, s) + b],
-    ff: [.1, .05 * Math.max(0, -s)], kf: [.1, .5 + .14 * Math.max(0, -s) + b],
-    hip: [0, .95 + b], neck: [0, 1.5 + b], head: [0, 1.68 + b],
-    eb: [-.24, 1.25 + b], hb: [-.2, 1.05 + .15 * s + b], ef: [.24, 1.25 + b], hf: [.2, 1.05 - .15 * s + b],
+    fb: [-.1, .07 * Math.max(0, s)], kb: [-.11, .55 + .16 * Math.max(0, s) + b],
+    ff: [.1, .07 * Math.max(0, -s)], kf: [.11, .55 + .16 * Math.max(0, -s) + b],
+    hip: [0, 1.0 + b], neck: [0, 1.58 + b], head: [0, 1.77 + b],
+    eb: [-.22, 1.32 + b], hb: [-.2, 1.08 + .17 * s + b], ef: [.22, 1.32 + b], hf: [.2, 1.08 - .17 * s + b],
   };
 }
 
@@ -36,65 +46,134 @@ export function samplePoses(keys, t) {
   return keys[keys.length - 1].pose;
 }
 
-// Style: {body, legs, acc?, pads?, gloves?, cap?, grille?, skin?, face?}
-export function drawFigure(c, sx, sy, sc, J, o) {
-  const q = k => ({ x: sx + J[k][0] * sc, y: sy - J[k][1] * sc });
-  const w = m => Math.max(1, m * sc), OL = '#141a2b', olw = Math.max(1, Math.min(3, 0.03 * sc));
-  const seg = (a, b, width, col) => {
-    c.lineCap = 'round';
-    c.strokeStyle = OL; c.lineWidth = width + olw; c.beginPath(); line(c, a, b); c.stroke();
-    c.strokeStyle = col; c.lineWidth = width; c.beginPath(); line(c, a, b); c.stroke();
-  };
-  c.lineJoin = 'round';
-  const legC = o.legs, legD = shade(o.legs[0] === '#' ? o.legs : '#888888', -0.18), bodD = shade(o.body, -0.2);
-  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(sx + 0.05 * sc, sy, 0.42 * sc, 0.065 * sc, 0, 0, 7); c.fill();
+const OL = '#151a28';
+let olw = 2;
 
-  const leg = (h, k, f, dark) => {
-    seg(q(h), q(k), w(0.16), dark ? legD : legC);
+// A tapered limb with rounded ends and a dark outline: drawn as an outline pass, then a fill pass.
+function capsule(c, a, b, w1, w2, fill) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  // Filled as three separate shapes so overlapping windings never cut holes.
+  const shape = (e) => {
+    c.beginPath();
+    c.moveTo(a.x + nx * (w1 + e), a.y + ny * (w1 + e)); c.lineTo(b.x + nx * (w2 + e), b.y + ny * (w2 + e));
+    c.lineTo(b.x - nx * (w2 + e), b.y - ny * (w2 + e)); c.lineTo(a.x - nx * (w1 + e), a.y - ny * (w1 + e)); c.closePath(); c.fill();
+    c.beginPath(); c.arc(a.x, a.y, w1 + e, 0, 7); c.fill();
+    c.beginPath(); c.arc(b.x, b.y, w2 + e, 0, 7); c.fill();
+  };
+  c.fillStyle = OL; shape(olw);
+  c.fillStyle = fill; shape(0);
+}
+function blob(c, x, y, rx, ry, fill, rot = 0) {
+  c.fillStyle = OL; c.beginPath(); c.ellipse(x, y, rx + olw, ry + olw, rot, 0, 7); c.fill();
+  c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fill();
+}
+export function darker(hex, k = 0.2) {
+  if (!hex || hex[0] !== '#') return hex;
+  const n = parseInt(hex.slice(1), 16), f = v => Math.round(v * (1 - k));
+  return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`;
+}
+
+// Style: {body, legs, acc?, sleeve?, pads?, gloves?, cap?, helmet?, hair?, skin?, nose?, front?, face?}
+//   front: true for figures facing the camera; face: 1 or -1, the way a side-on figure faces.
+export function drawFigure(c, sx, sy, sc, J, o) {
+  const q = k => ({ x: sx + J[k][0] * sc, y: sy - J[k][1] * sc }), w = m => Math.max(0.6, m * sc);
+  olw = Math.max(0.8, Math.min(2.4, 0.022 * sc));
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  const skin = o.skin || '#e0ae84', sleeve = o.sleeve || o.body, legD = darker(o.legs, 0.22), bodD = darker(o.body, 0.22);
+  const dir = o.face || 1;
+
+  // ground shadow
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(sx + 0.05 * sc, sy, 0.4 * sc, 0.06 * sc, 0, 0, 7); c.fill();
+
+  const leg = (k, f, dark) => {
+    const hp = q('hip'), kn = q(k), ft = q(f);
+    capsule(c, hp, kn, w(0.085), w(0.062), dark ? legD : o.legs);
     if (o.pads) {
-      const a = lerpP(q(k), q(f), -0.08), b = lerpP(q(k), q(f), 0.88);
-      seg(a, b, w(0.17), dark ? '#dcdad2' : '#f7f5ee');
-      c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = Math.max(1, 0.012 * sc); c.beginPath(); line(c, lerpP(a, b, 0.05), lerpP(a, b, 0.95)); c.stroke();
-    } else seg(q(k), q(f), w(0.14), dark ? legD : legC);
-    const p = q(f);
-    c.fillStyle = OL; c.beginPath(); c.ellipse(p.x + 0.06 * sc, p.y - 0.02 * sc, 0.13 * sc + olw / 2, 0.06 * sc + olw / 2, 0, 0, 7); c.fill();
-    c.fillStyle = dark ? '#e2e0d8' : '#fbfaf5'; c.beginPath(); c.ellipse(p.x + 0.06 * sc, p.y - 0.02 * sc, 0.13 * sc, 0.06 * sc, 0, 0, 7); c.fill();
+      capsule(c, kn, { x: ft.x, y: ft.y - 0.07 * sc }, w(0.085), w(0.07), dark ? '#dedbd2' : '#faf8f1');
+      c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = Math.max(0.8, 0.012 * sc);
+      for (const f2 of [0.3, 0.6]) { const p = { x: kn.x + (ft.x - kn.x) * f2, y: kn.y + (ft.y - kn.y) * f2 }; c.beginPath(); c.moveTo(p.x - 0.07 * sc, p.y); c.lineTo(p.x + 0.07 * sc, p.y); c.stroke(); }
+    } else capsule(c, kn, ft, w(0.058), w(0.045), dark ? legD : o.legs);
+    const sx2 = o.front ? 0 : dir * 0.06 * sc;
+    blob(c, ft.x + sx2, ft.y - 0.03 * sc, w(o.front ? 0.07 : 0.12), w(0.045), dark ? '#e4e2da' : '#ffffff');
   };
   const arm = (e, h, dark) => {
-    seg(q('neck'), q(e), w(0.1), dark ? bodD : o.body);
-    seg(q(e), q(h), w(0.085), dark ? bodD : o.body);
-    const p = q(h), rr = (o.gloves ? 0.075 : 0.055) * sc;
-    c.fillStyle = OL; c.beginPath(); c.arc(p.x, p.y, rr + olw / 2, 0, 7); c.fill();
-    c.fillStyle = o.gloves ? '#f7f5ee' : (o.skin || '#d9a679'); c.beginPath(); c.arc(p.x, p.y, rr, 0, 7); c.fill();
+    const nk = q('neck'), el = q(e), hd = q(h);
+    capsule(c, nk, el, w(0.05), w(0.044), dark ? darker(sleeve, 0.18) : sleeve);
+    capsule(c, el, hd, w(0.04), w(0.034), dark ? darker(skin, 0.12) : skin);
+    if (o.gloves) blob(c, hd.x, hd.y, w(0.058), w(0.058), dark ? '#e4e2da' : '#ffffff');
+    else blob(c, hd.x, hd.y, w(0.038), w(0.038), skin);
   };
 
-  leg('hip', 'kb', 'fb', true);
-  arm('eb', 'hb', true);
+  leg('kb', 'fb', !o.front);
+  arm('eb', 'hb', !o.front);
+  // torso: narrow, a little wider at the shoulders
   const hp = q('hip'), nk = q('neck');
-  seg(hp, nk, w(0.27), o.body);
-  c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = w(0.07); c.beginPath(); line(c, lerpP(hp, nk, 0.15), lerpP(nk, hp, 0.1)); c.stroke();
-  if (o.acc) { c.strokeStyle = o.acc; c.lineWidth = w(0.08); c.beginPath(); line(c, lerpP(hp, nk, 0.35), lerpP(hp, nk, 0.92)); c.stroke(); }
-  leg('hip', 'kf', 'ff', false);
-
-  const h = q('head'), hr = 0.13 * sc;
-  c.fillStyle = OL; c.beginPath(); c.arc(h.x, h.y, hr + olw / 2, 0, 7); c.fill();
-  c.fillStyle = o.skin || '#d9a679'; c.beginPath(); c.arc(h.x, h.y, hr, 0, 7); c.fill();
-  if (o.cap) {
-    const dir = o.face || 1;
-    c.fillStyle = OL; c.beginPath(); c.arc(h.x, h.y - 0.01 * sc, hr * 1.12 + olw / 2, Math.PI * 0.92, Math.PI * 2.08); c.fill();
-    c.fillStyle = o.cap; c.beginPath(); c.arc(h.x, h.y - 0.01 * sc, hr * 1.12, Math.PI * 0.92, Math.PI * 2.08); c.fill();
-    c.beginPath(); c.ellipse(h.x + dir * 0.13 * sc, h.y - 0.02 * sc, 0.1 * sc, 0.03 * sc, 0, 0, 7); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.ellipse(h.x - 0.03 * sc, h.y - 0.08 * sc, 0.05 * sc, 0.025 * sc, -0.3, 0, 7); c.fill();
+  capsule(c, hp, nk, w(0.105), w(0.125), o.body);
+  if (o.acc) { // contrasting shoulder patch
+    c.fillStyle = o.acc; c.beginPath(); c.ellipse(nk.x, nk.y + 0.06 * sc, w(0.1), w(0.06), 0, 0, 7); c.fill();
   }
-  if (o.grille) {
-    c.strokeStyle = '#c9ced6'; c.lineWidth = Math.max(1, 0.018 * sc);
-    for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(h.x + 0.02 * sc, h.y + 0.01 * sc, (0.1 + i * 0.025) * sc, -0.5, 0.8); c.stroke(); }
-  }
+  c.fillStyle = 'rgba(255,255,255,.16)'; c.beginPath(); c.ellipse(lerp(hp.x, nk.x, 0.55) - 0.03 * sc * dir, lerp(hp.y, nk.y, 0.55), w(0.03), w(0.17), Math.atan2(nk.x - hp.x, hp.y - nk.y), 0, 7); c.fill();
+  leg('kf', 'ff', false);
+  drawHead(c, q('head'), sc, o, dir);
   arm('ef', 'hf', false);
 }
+
+function drawHead(c, h, sc, o, dir) {
+  const r = 0.115 * sc, skin = o.skin || '#e0ae84';
+  // neck
+  c.fillStyle = darker(skin, 0.1); c.fillRect(h.x - 0.035 * sc, h.y + r * 0.6, 0.07 * sc, 0.09 * sc);
+  if (o.front) {
+    blob(c, h.x, h.y, r, r * 1.05, skin);
+    if (sc > 40) {
+      c.fillStyle = OL; [-1, 1].forEach(s => { c.beginPath(); c.arc(h.x + s * 0.04 * sc, h.y - 0.005 * sc, Math.max(0.8, 0.012 * sc), 0, 7); c.fill(); });
+      c.fillStyle = darker(skin, 0.15); c.beginPath(); c.ellipse(h.x, h.y + 0.03 * sc, 0.025 * sc, 0.035 * sc, 0, 0, 7); c.fill();
+    }
+  } else {
+    // profile: ear behind, big nose in front, eye, a little chin
+    blob(c, h.x - dir * 0.02 * sc, h.y, r, r * 1.08, skin);
+    blob(c, h.x - dir * 0.03 * sc, h.y + 0.01 * sc, w2(sc, 0.025), w2(sc, 0.035), darker(skin, 0.06));
+    blob(c, h.x + dir * 0.1 * sc, h.y + 0.02 * sc, w2(sc, 0.05), w2(sc, 0.032), skin, dir * 0.25);
+    c.fillStyle = OL; c.beginPath(); c.arc(h.x + dir * 0.05 * sc, h.y - 0.015 * sc, Math.max(0.8, 0.014 * sc), 0, 7); c.fill();
+    if (o.hair) { c.fillStyle = o.hair; c.beginPath(); c.ellipse(h.x - dir * 0.08 * sc, h.y + 0.02 * sc, 0.045 * sc, 0.07 * sc, 0, 0, 7); c.fill(); }
+  }
+  const capC = o.helmet || o.cap;
+  if (capC) {
+    const cx = h.x - (o.front ? 0 : dir * 0.02 * sc), cy = h.y - 0.02 * sc, rr = r * 1.12;
+    c.fillStyle = OL; c.beginPath(); c.arc(cx, cy, rr + olw, Math.PI, 0); c.closePath(); c.fill();
+    c.fillStyle = capC; c.beginPath(); c.arc(cx, cy, rr, Math.PI, 0); c.closePath(); c.fill();
+    // peak
+    const px = o.front ? cx : cx + dir * rr * 0.95;
+    c.fillStyle = darker(capC, 0.25);
+    c.beginPath(); c.ellipse(px, cy + 0.005 * sc, o.front ? rr * 0.9 : rr * 0.6, rr * 0.16, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.ellipse(cx - 0.03 * sc * dir, cy - rr * 0.55, rr * 0.35, rr * 0.16, -0.3 * dir, 0, 7); c.fill();
+    if (o.helmet && !o.front) {
+      c.strokeStyle = '#c9ced6'; c.lineWidth = Math.max(1, 0.016 * sc);
+      c.beginPath(); c.arc(h.x + dir * 0.03 * sc, h.y + 0.02 * sc, r * 1.05, dir > 0 ? -0.35 : Math.PI - 1.1, dir > 0 ? 1.1 : Math.PI + 0.35); c.stroke();
+      c.beginPath(); c.moveTo(h.x + dir * 0.1 * sc, h.y - 0.01 * sc); c.lineTo(h.x + dir * 0.1 * sc, h.y + 0.1 * sc); c.stroke();
+    }
+  }
+}
+const w2 = (sc, m) => Math.max(0.6, m * sc);
 
 // Draw a figure standing at world position (px, 0, pz).
 export function drawFigureAt(c, px, pz, J, o) {
   const g = project(px, 0, pz);
   drawFigure(c, g.x, g.y, g.s, J, o);
+}
+
+// The bat: dark-red grip, pale blade with a red label, drawn from the hands along angle (0 = down,
+// 90 = forward, 180 = up), in the figure's facing direction.
+export function drawBat(c, hands, angleDeg, sc, dir = 1) {
+  const a = angleDeg * Math.PI / 180, ux = Math.sin(a) * dir, uy = Math.cos(a);   // screen: y down
+  const at = d => ({ x: hands.x + ux * d * sc, y: hands.y + uy * d * sc });
+  const g0 = at(-0.06), g1 = at(0.2), tip = at(0.95);
+  c.lineCap = 'round';
+  c.strokeStyle = OL; c.lineWidth = Math.max(2, 0.05 * sc) + olw; c.beginPath(); line(c, g0, g1); c.stroke();
+  c.strokeStyle = '#b02a24'; c.lineWidth = Math.max(2, 0.05 * sc); c.beginPath(); line(c, g0, g1); c.stroke();
+  c.lineCap = 'butt';
+  c.strokeStyle = OL; c.lineWidth = Math.max(4, 0.12 * sc) + olw * 2; c.beginPath(); line(c, g1, tip); c.stroke();
+  c.strokeStyle = '#f0d9a6'; c.lineWidth = Math.max(4, 0.12 * sc); c.beginPath(); line(c, g1, tip); c.stroke();
+  c.strokeStyle = '#d8342b'; c.beginPath(); line(c, at(0.27), at(0.45)); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = Math.max(1, 0.025 * sc); c.beginPath(); line(c, at(0.5), at(0.9)); c.stroke();
+  c.lineCap = 'round';
 }
