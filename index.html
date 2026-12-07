@@ -47,6 +47,22 @@
   <div class="sp"><h1>Backyard <em>Slog</em></h1><button class="big" id="start">Start</button></div>
 </section>
 
+<section id="loadv" class="scr" hidden aria-label="Load game files">
+  <header><button class="ib" data-go="splash" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Load game files</h2><span></span></header>
+  <div class="loadbody">
+    <p>This game plays with the art, sounds and rules from your own copy of the Stick Cricket 2 APK. Pick the APK file on this phone. It's unpacked here and kept on this phone only; nothing is uploaded.</p>
+    <label class="big filebtn">Choose APK file<input type="file" id="apkfile" accept=".apk,application/vnd.android.package-archive,application/zip,*/*"></label>
+    <div class="bar" id="lbar" hidden><i id="lfill"></i></div>
+    <p id="lmsg" role="status"></p>
+  </div>
+</section>
+
+<section id="levelsv" class="scr levels" hidden aria-label="Levels">
+  <header><button class="ib" data-go="splash" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="tabs" id="ltabs" role="tablist"></div><button class="ib" id="lfiles" aria-label="Game files">⋯</button></header>
+  <div class="lgrid" id="lgrid"></div>
+  <div class="linfo" id="linfo"></div>
+</section>
+
 <section id="home" class="scr home" hidden aria-label="Home">
   <header><span></span><div class="tools"><button class="ib" data-go="help" aria-label="How to play">?</button><button class="ib" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
   <div class="hbody">

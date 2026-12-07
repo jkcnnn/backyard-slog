@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- Scene check for the imported game: draws the batting view with the batter in a given animation.
+     Needs unpacked game files: tests/sc2-scene.html?files=/devfiles/&anim=stance&t=0&ball=3122&bf=10 -->
+<html><head><meta charset="utf-8"><title>SC2 scene</title>
+<style>body{margin:0;background:#222}canvas{display:block}</style></head>
+<body><canvas id="c" width="1600" height="900"></canvas>
+<script type="module">
+import * as S from '../js/sc2/scene.js';
+import * as A from '../js/sc2/assets.js';
+const q = new URLSearchParams(location.search);
+const c = document.getElementById('c'), x = c.getContext('2d');
+try {
+  const [stadium, bd, bw, fd] = await Promise.all([S.loadStadium(), S.loadSkeleton('batsman'), S.loadSkeleton('bowler'), S.loadSkeleton('fielder')]);
+  const batter = S.makeSkeleton(bd, q.get('skin') || 'batter_male_headwear', S.LAYOUT.batter);
+  S.pose(batter, q.get('anim') || 'stance', +(q.get('t') || 0));
+  const bowler = S.makeSkeleton(bw, 'Bowler_Male', S.LAYOUT.bowler);
+  S.pose(bowler, q.get('banim') || 'Fast', +(q.get('bt') || 2.6));
+  const T = await S.teams(), bat = T.get(q.get('bat') || 'IND_T20'), bowl = T.get(q.get('bowl') || 'AUS_T20');
+  await S.applyKit(batter, 'batsman', bat, bat.players[0]); await S.applyKit(bowler, 'bowler', bowl, bowl.players[10]);
+  const fielders = await Promise.all(S.LAYOUT.fielders.map(async (at, i) => { const f = S.makeSkeleton(fd, 'Fielder_Male', at); await S.applyKit(f, 'fielder', bowl, bowl.players[i]); S.pose(f, 'idle', 0); return f; }));
+  let ball = null;
+  if (q.get('ball')) {
+    const g = await A.gaf('assets/BallAnimations/engine_ball_flights_BOWLING_fast/engine_ball_flights_BOWLING_fast_white.gaf');
+    ball = { gaf: g, frame: g.sequences[q.get('ball')][0] + +(q.get('bf') || 0) };
+  }
+  S.drawScene(x, c.width, c.height, { stadium, batter, bowler, fielders, ball });
+  window.done = 'ok';
+} catch (e) { window.done = 'error: ' + e.message; console.error(e); }
+</script></body></html>

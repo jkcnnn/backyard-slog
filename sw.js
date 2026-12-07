@@ -1,13 +1,14 @@
 // Offline support. Bump VERSION whenever files change so phones pick up the new game.
 // Pages are fetched network-first (fresh when online, cached when offline); everything else
 // is served from the cache and refreshed in the background.
-const VERSION = 'slog-v9';
+const VERSION = 'slog-v10';
 const FILES = [
   './', './index.html', './css/style.css', './manifest.webmanifest',
   './js/main.js', './js/game.js', './js/config.js', './js/util.js', './js/save.js', './js/audio.js',
   './js/data/teams.js',
   './js/engine/innings.js', './js/engine/field.js', './js/engine/sim.js', './js/engine/delivery.js',
   './js/render/view.js', './js/render/rig.js', './js/render/batter.js', './js/render/shot-tracks.js', './js/render/stadium.js', './js/render/match-view.js', './js/render/field-view.js',
+  './js/sc2/zip.js', './js/sc2/store.js', './js/sc2/importer.js', './js/sc2/assets.js', './js/sc2/spine.js', './js/sc2/scene.js', './js/sc2/match.js', './js/sc2/ui.js',
   './js/ui/hud.js', './js/ui/screens.js',
   './icons/icon-192.png', './icons/icon-512.png',
 ];

@@ -1,8 +1,14 @@
 # Backyard Slog
 
-A Stick Cricket-style batting game for Jake's phone, for personal use. The opposition bats first in a
-sped-up overhead simulation; you chase their score from a low camera behind the stumps, tapping Leg or
-Off as the ball arrives. Hosted on GitHub Pages as an installable landscape app.
+A rebuild of Stick Cricket 2 for Jake's phone, for personal use (the original is no longer on the store
+and doesn't run on modern Android). It plays with the art, animations, ball flights and rules from
+Jake's own copy of the SC2 APK, which he loads on his phone through the "Load game files" screen; the
+files are unpacked in the browser and kept in IndexedDB on that phone. **Never commit, upload or
+publish anything from the APK** (images, JSON, sounds, or data derived from them): the repo and the
+GitHub Pages site are public. Hosted on GitHub Pages as an installable landscape app.
+
+The earlier self-drawn game (quick match, overhead simulation, js/game.js and js/render/) is still in
+the repo but no longer reachable from the start screen.
 
 - Roadmap, decisions and feature order: https://claude.ai/artifact/GgC824fLG8Lo8QZs38sB33 (a Claude Doc).
   Read it before starting a feature; update its feature table Status when a feature is done.
@@ -18,12 +24,27 @@ Off as the ball arrives. Hosted on GitHub Pages as an installable landscape app.
 5. One or two tuning rounds, then mark the row Done in the roadmap.
 New ideas raised mid-feature go in the roadmap's parking lot, not into the current build.
 
+## The imported game (js/sc2/)
+
+| Path | What |
+| --- | --- |
+| `js/sc2/zip.js`, `importer.js`, `store.js` | Read the APK (a zip) in the browser; keep `assets/json`, `EngineResources/hdr`, `ShellResources/hdr`, `BallAnimations`, kit items and sounds in IndexedDB. |
+| `js/sc2/assets.js` | Load imported files: JSON, images, Spine atlases, Cocos plists, GAF ball flights. `?files=<url>` reads unpacked files from a folder instead (local testing only). |
+| `js/sc2/spine.js` | Small Spine 2.1 player (bones, region attachments, skins, timelines, draw order) for batter, bowler, fielders. |
+| `js/sc2/scene.js` | Draws the batting view in SC2's 2048x2048 design space; `VIEW` is the 2048x1152 window a phone shows, `LAYOUT` the positions (calibrated against the SC2 trailer). |
+| `js/sc2/match.js` | A level: bowler from `bowling_index`, ball from `HittingMatrixRight.json` (frames at 30 fps from release: BALL_SIX is the perfect tap, BALL_WINDOW the window, BALL_TO_BAT contact), shot and ball-flight animations, stars. |
+| `js/sc2/ui.js` | Load-files screen and the level map from `levelsData.json`. |
+
+For local testing, unpack the APK somewhere outside the repo and symlink it as `devfiles` (git-ignored),
+then open `/?files=/devfiles/` or `tests/sc2-scene.html?files=/devfiles/`.
+
 ## Running and testing
 
 - Serve locally: `python3 -m http.server 8080` then open http://localhost:8080 (modules don't load from file://).
 - Engine tests: `npm test` (Node 18+, no installs).
-- Browser smoke test: `python3 tests/smoke.py` plays a whole match in a landscape phone-sized window,
-  fails on any page error, and writes screenshots to `tests/out/` (git-ignored). Look at them.
+- Browser smoke test: `python3 tests/smoke.py [apk]` loads the APK through the real import screen and plays
+  level 2 in a landscape phone-sized window, fails on any page error or scrolling screen, and writes
+  screenshots to `tests/out/` (git-ignored). Look at them. Without an APK it checks the start and load screens.
 - `window.__slog.game` exposes the game for tests (getG, now, shot); `window.__slog.timeScale = 0.5` runs it in slow motion for frame captures.
 
 ## Layout
@@ -51,6 +72,9 @@ usually bowled or LBW. No tap: safe outside off, out if it would hit the stumps.
 `SWING_LEAD` (0.14 s) after the tap. Windows narrow 5% per opposition star.
 
 ## Decisions so far (details in the roadmap)
+
+- Dec 2026: switched target to Stick Cricket 2 with the APK import. SC2's own career of levels replaces the
+  league plan; league, captain creator, stadium editor and backyard mode are in the parking lot.
 
 - Landscape only. Camera fixed for every shot.
 - Art: match the original's cartoon style closely (tall lanky players, small heads, caricature faces, one-colour
