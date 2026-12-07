@@ -1,5 +1,5 @@
 // Deliveries, ball flight, and how a shot is judged. No drawing, no timers.
-import { PITCH, BOWLER_TYPES, LENGTHS, LINES, LINE_WEIGHTS, TIMING, SPEED_PER_STAR, SLOWER_BALL, WRONG_SIDE_OUT_CHANCE, LBW_CHANCE } from '../config.js';
+import { PITCH, CAMERA, BOWLER_TYPES, LENGTHS, LINES, LINE_WEIGHTS, TIMING, SPEED_PER_STAR, SLOWER_BALL, WRONG_SIDE_OUT_CHANCE, LBW_CHANCE } from '../config.js';
 import { clamp, lerp, pick, rnd } from '../util.js';
 import { nearestToAngle } from './field.js';
 
@@ -35,7 +35,18 @@ export function ballAtZ(d, z) {
   else { const q = d.bz - z; y = Math.max(0.04, d.r * q - d.g * q * q); }
   return { x, y, z };
 }
-export const ballAt = (d, t) => ballAtZ(d, RZ - RZ * t / d.T);
+// Where the ball is t seconds after release. The camera stretches depth (see CAMERA), so a ball moving
+// at constant speed in metres would crawl near the bowler and rush the last few metres on screen.
+// Instead its depth is chosen so it moves at an even pace on screen, as in the reference footage,
+// still reaching the contact point exactly at d.thit.
+const inv = z => 1 / ((z > 0 ? z * CAMERA.depthStretch : z) + CAMERA.distance);
+const fromInv = w => { const zv = 1 / w - CAMERA.distance; return zv > 0 ? zv / CAMERA.depthStretch : zv; };
+export function zAt(d, t) {
+  if (t > d.thit) return ZH - (t - d.thit) * (RZ / d.T);   // past the bat: carry on at the ball's real speed
+  const w0 = inv(RZ), w1 = inv(ZH);
+  return fromInv(w0 + (w1 - w0) * (t / d.thit));
+}
+export const ballAt = (d, t) => ballAtZ(d, zAt(d, t));
 
 export function timingWindows(stars) {
   const f = 1 - TIMING.perStar * (stars - 1);

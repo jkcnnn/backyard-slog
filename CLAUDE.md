@@ -24,7 +24,7 @@ New ideas raised mid-feature go in the roadmap's parking lot, not into the curre
 - Engine tests: `npm test` (Node 18+, no installs).
 - Browser smoke test: `python3 tests/smoke.py` plays a whole match in a landscape phone-sized window,
   fails on any page error, and writes screenshots to `tests/out/` (git-ignored). Look at them.
-- `window.__slog.game` exposes the game for tests (getG, now, shot).
+- `window.__slog.game` exposes the game for tests (getG, now, shot); `window.__slog.timeScale = 0.5` runs it in slow motion for frame captures.
 
 ## Layout
 

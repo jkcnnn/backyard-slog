@@ -121,39 +121,58 @@ export function drawFigure(c, sx, sy, sc, J, o) {
 }
 
 function drawHead(c, h, sc, o, dir) {
-  const r = 0.115 * sc, skin = o.skin || '#e0ae84';
+  const r = 0.115 * sc, skin = o.skin || '#e8b48c', skinD = darker(skin, 0.12), detail = sc > 30;
+  const P = (x, y) => ({ x: h.x + dir * x * sc, y: h.y + y * sc });   // head-local, x towards the face
   // neck
-  c.fillStyle = darker(skin, 0.1); c.fillRect(h.x - 0.035 * sc, h.y + r * 0.6, 0.07 * sc, 0.09 * sc);
+  c.fillStyle = skinD; c.fillRect(h.x - 0.035 * sc, h.y + r * 0.6, 0.07 * sc, 0.09 * sc);
   if (o.front) {
-    blob(c, h.x, h.y, r, r * 1.05, skin);
-    if (sc > 40) {
-      c.fillStyle = OL; [-1, 1].forEach(s => { c.beginPath(); c.arc(h.x + s * 0.04 * sc, h.y - 0.005 * sc, Math.max(0.8, 0.012 * sc), 0, 7); c.fill(); });
-      c.fillStyle = darker(skin, 0.15); c.beginPath(); c.ellipse(h.x, h.y + 0.03 * sc, 0.025 * sc, 0.035 * sc, 0, 0, 7); c.fill();
+    blob(c, h.x, h.y, r, r * 1.08, skin);
+    if (detail) {
+      c.fillStyle = OL; [-1, 1].forEach(s => { c.beginPath(); c.arc(h.x + s * 0.04 * sc, h.y, Math.max(0.8, 0.013 * sc), 0, 7); c.fill(); });
+      blob(c, h.x, h.y + 0.035 * sc, 0.026 * sc, 0.032 * sc, skin);
     }
   } else {
-    // profile: ear behind, big nose in front, eye, a little chin
-    blob(c, h.x - dir * 0.02 * sc, h.y, r, r * 1.08, skin);
-    blob(c, h.x - dir * 0.03 * sc, h.y + 0.01 * sc, w2(sc, 0.025), w2(sc, 0.035), darker(skin, 0.06));
-    blob(c, h.x + dir * 0.1 * sc, h.y + 0.02 * sc, w2(sc, 0.05), w2(sc, 0.032), skin, dir * 0.25);
-    c.fillStyle = OL; c.beginPath(); c.arc(h.x + dir * 0.05 * sc, h.y - 0.015 * sc, Math.max(0.8, 0.014 * sc), 0, 7); c.fill();
-    if (o.hair) { c.fillStyle = o.hair; c.beginPath(); c.ellipse(h.x - dir * 0.08 * sc, h.y + 0.02 * sc, 0.045 * sc, 0.07 * sc, 0, 0, 7); c.fill(); }
+    // Profile: oval head, small ear, big caricature nose, eye under the peak, a little mouth.
+    blob(c, h.x - dir * 0.01 * sc, h.y + 0.005 * sc, r * 0.95, r * 1.1, skin);
+    if (detail && !o.helmet) { const ear = P(-0.03, 0.02); blob(c, ear.x, ear.y, 0.022 * sc, 0.03 * sc, skinD); }
+    if (o.hair && !o.helmet) { const hp = P(-0.08, 0.04); c.fillStyle = o.hair; c.beginPath(); c.ellipse(hp.x, hp.y, 0.03 * sc, 0.05 * sc, 0, 0, 7); c.fill(); }
   }
   const capC = o.helmet || o.cap;
-  if (capC) {
-    const cx = h.x - (o.front ? 0 : dir * 0.02 * sc), cy = h.y - 0.02 * sc, rr = r * 1.12;
-    c.fillStyle = OL; c.beginPath(); c.arc(cx, cy, rr + olw, Math.PI, 0); c.closePath(); c.fill();
-    c.fillStyle = capC; c.beginPath(); c.arc(cx, cy, rr, Math.PI, 0); c.closePath(); c.fill();
-    // peak
-    const px = o.front ? cx : cx + dir * rr * 0.95;
-    c.fillStyle = darker(capC, 0.25);
-    c.beginPath(); c.ellipse(px, cy + 0.005 * sc, o.front ? rr * 0.9 : rr * 0.6, rr * 0.16, 0, 0, 7); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.ellipse(cx - 0.03 * sc * dir, cy - rr * 0.55, rr * 0.35, rr * 0.16, -0.3 * dir, 0, 7); c.fill();
-    if (o.helmet && !o.front) {
-      c.strokeStyle = '#c9ced6'; c.lineWidth = Math.max(1, 0.016 * sc);
-      c.beginPath(); c.arc(h.x + dir * 0.03 * sc, h.y + 0.02 * sc, r * 1.05, dir > 0 ? -0.35 : Math.PI - 1.1, dir > 0 ? 1.1 : Math.PI + 0.35); c.stroke();
-      c.beginPath(); c.moveTo(h.x + dir * 0.1 * sc, h.y - 0.01 * sc); c.lineTo(h.x + dir * 0.1 * sc, h.y + 0.1 * sc); c.stroke();
+  if (!capC) { if (!o.front) profileFeatures(c, P, sc, skin, detail); return; }
+  // Cap or helmet: a dome over the top and back of the head, a peak over the eyes.
+  const cx = h.x - (o.front ? 0 : dir * 0.015 * sc), cy = h.y - 0.025 * sc, rr = r * 1.1;
+  const back = o.helmet && !o.front ? 0.35 : 0;   // a helmet comes further down the back of the head
+  c.fillStyle = OL; c.beginPath(); c.arc(cx, cy, rr + olw, Math.PI - (dir > 0 ? back : 0), 2 * Math.PI + (dir < 0 ? back : 0)); c.closePath(); c.fill();
+  c.fillStyle = capC; c.beginPath(); c.arc(cx, cy, rr, Math.PI - (dir > 0 ? back : 0), 2 * Math.PI + (dir < 0 ? back : 0)); c.closePath(); c.fill();
+  const pk = o.front ? { x: cx, y: cy } : P(0.1, -0.025);
+  c.fillStyle = OL; c.beginPath(); c.ellipse(pk.x, pk.y + 0.004 * sc, (o.front ? rr * 0.9 : rr * 0.62) + olw, rr * 0.15 + olw, 0, 0, 7); c.fill();
+  c.fillStyle = darker(capC, 0.22); c.beginPath(); c.ellipse(pk.x, pk.y + 0.004 * sc, o.front ? rr * 0.9 : rr * 0.62, rr * 0.15, 0, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(cx - 0.025 * sc * dir, cy - rr * 0.55, rr * 0.35, rr * 0.15, -0.3 * dir, 0, 7); c.fill();
+  if (o.helmet && !o.front && detail) {
+    // grille: two bars from the peak down past the nose to the chin
+    c.strokeStyle = 'rgba(213,217,223,.85)'; c.lineWidth = Math.max(1, 0.012 * sc);
+    for (const off of [0, 0.045]) {
+      const g0 = P(0.15 - off * 0.3, -0.01), g1 = P(0.17 - off, 0.06), g2 = P(0.1 - off, 0.12);
+      c.beginPath(); c.moveTo(g0.x, g0.y); c.quadraticCurveTo(g1.x, g1.y, g2.x, g2.y); c.stroke();
     }
   }
+  if (!o.front) profileFeatures(c, P, sc, skin, detail);
+}
+
+// Big caricature nose, eye under the peak, a little mouth. Drawn last so the face reads at a glance.
+function profileFeatures(c, P, sc, skin, detail) {
+  if (!detail) { const n = P(0.11, 0.035); blob(c, n.x, n.y, 0.045 * sc, 0.03 * sc, skin); return; }
+  const a = P(0.07, -0.01), tip = P(0.18, 0.05), b2 = P(0.08, 0.065);
+  c.beginPath(); c.moveTo(a.x, a.y);
+  c.quadraticCurveTo(P(0.16, -0.005).x, P(0.16, -0.005).y, tip.x, tip.y);
+  c.quadraticCurveTo(P(0.14, 0.085).x, P(0.14, 0.085).y, b2.x, b2.y); c.closePath();
+  c.fillStyle = skin; c.fill(); c.strokeStyle = OL; c.lineWidth = olw; c.stroke();
+  const e = P(0.05, -0.012);
+  c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(e.x, e.y, 0.021 * sc, 0.024 * sc, 0, 0, 7); c.fill();
+  c.strokeStyle = OL; c.lineWidth = Math.max(0.6, olw * 0.5); c.stroke();
+  c.fillStyle = OL; const pp = P(0.058, -0.01); c.beginPath(); c.arc(pp.x, pp.y, Math.max(0.8, 0.011 * sc), 0, 7); c.fill();
+  const m1 = P(0.045, 0.09), m2 = P(0.085, 0.085);
+  c.strokeStyle = OL; c.lineWidth = Math.max(0.8, olw * 0.7); c.beginPath(); c.moveTo(m1.x, m1.y); c.lineTo(m2.x, m2.y); c.stroke();
 }
 const w2 = (sc, m) => Math.max(0.6, m * sc);
 

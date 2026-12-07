@@ -72,7 +72,7 @@ function drawIdle() { ctx.drawImage(background(), 0, 0, view.W, view.H); }
 
 let last = performance.now();
 function loop(ts) {
-  game.tick(Math.min(0.05, (ts - last) / 1000)); last = ts;
+  game.tick(Math.min(0.05, (ts - last) / 1000) * (window.__slog.timeScale || 1)); last = ts;   // timeScale: slow motion for tests
   game.update();
   const G = game.getG(), t = game.now();
   if (G.mode === 'sim') drawOverhead(ctx, G, t);

@@ -80,23 +80,25 @@ function drawDelivery(c, b) {
   ballDot(c, p.x, p.y, g.x, g.y, Math.max(2.2, 0.075 * p.s), b.y < 6);
 }
 
-// Ball after it is hit: distance along the shot and height, by outcome. The outcome was decided at contact.
-export function hitPath(o, u) {
-  let d, h;
-  if (o.kind === 'out') { d = o.dist * u; h = 0.9 + Math.sin(Math.PI * u) * 22 + (2.0 - 0.9) * u; }
-  else if (o.runs === 6) { d = o.dist * (1 - (1 - u) ** 1.3); h = 0.9 + Math.sin(Math.PI * Math.min(1, u * 1.05)) * 24; }
-  else { const e = 1 - (1 - u) ** 2.2; d = Math.min(o.dist, o.runs === 4 ? 66 : o.dist) * e; h = 0.12 + 0.6 * Math.abs(Math.sin(e * 7)) * (1 - e) ** 2; }   // fours stop at the rope
-  return { d, h };
-}
-function hitBallScreen(o, u) {
-  const { d, h } = hitPath(o, u), th = o.ang * D2R, xw = Math.sin(th) * d, yw = Math.cos(th) * d;
-  const nearG = P(-0.1 + xw, 0, PITCH.hitZ + yw), near = P(-0.1 + xw, h, PITCH.hitZ + yw);
-  const far = outfieldScreen(xw, yw, h);
-  const w = yw > 0 && Math.abs(o.ang) < 105 ? smooth(2, 16, d) : 0;
-  return {
-    x: lerp(near.x, far.x, w), y: lerp(near.y, far.y, w), gx: lerp(nearG.x, far.x, w), gy: lerp(nearG.y, far.gy, w),
-    r: Math.max(3, lerp(0.075 * near.s, 0.14 * far.sc, w)), d,
-  };
+// Ball after it is hit. One smooth curve in screen space (a quadratic Bezier) from the contact point
+// to where the shot ends: a fielder's hands, the rope, the crowd, or off the edge of the screen for
+// shots behind the bat. The end point uses the same outfield mapping as the fielders, so they meet.
+function hitBallScreen(G, u) {
+  const o = G.out, { W, H } = view, th = o.ang * D2R;
+  const cb = ballAtZ(G.d, PITCH.hitZ), S = P(cb.x, cb.y, PITCH.hitZ), Sg = P(cb.x, 0, PITCH.hitZ);
+  const caught = o.kind === 'out', six = o.runs === 6, lofted = caught || six;
+  const dist = o.runs === 4 ? Math.min(o.dist, 66) : o.dist;   // fours stop at the rope
+  const xe = Math.sin(th) * dist, ye = Math.cos(th) * dist, front = ye > 0 && Math.abs(o.ang) < 100;
+  let E, Eg, er;
+  if (front) { const f = outfieldScreen(xe, ye, caught ? 2.1 : 0); E = f; Eg = { x: f.x, y: f.gy }; er = Math.max(3, 0.14 * f.sc); }
+  else { const side = Math.sign(Math.sin(th)) || 1; E = { x: W / 2 + side * W * 0.75, y: lofted ? -0.3 * H : 1.05 * H }; Eg = { x: E.x, y: 1.05 * H }; er = 8; }
+  const lift = six ? 1.2 * H : caught ? 0.6 * H : 0.04 * H;
+  const C = { x: (S.x + E.x) / 2, y: Math.min(S.y, E.y) - lift };
+  const e = lofted ? 1 - (1 - u) ** 1.25 : 1 - (1 - u) ** 2.2;
+  const q = (a, b, c) => (1 - e) * (1 - e) * a + 2 * (1 - e) * e * b + e * e * c;
+  let x = q(S.x, C.x, E.x), y = q(S.y, C.y, E.y);
+  if (!lofted) y -= Math.abs(Math.sin(e * 7)) * (1 - e) ** 2 * 0.05 * H;   // a few bounces along the ground
+  return { x, y, gx: lerp(Sg.x, Eg.x, e), gy: lerp(Sg.y, Eg.y, e), r: lerp(Math.max(3, 0.075 * S.s), er, e), shadow: !lofted || e > 0.85, near: e < 0.08 };
 }
 
 // ---- fielders: stand, crouch as the ball is bowled, chase or catch after the hit ----
@@ -153,17 +155,17 @@ export function drawMatch(c, G, t) {
   if (G.mode === 'bat' && G.ph === 'flight') delivery = ballAt(G.d, t - G.rel);
   if (G.mode === 'bat' && G.ph === 'result' && !G.out && !G.bowled && t - G.ps < 0.3) delivery = ballAtZ(G.d, Math.max(-6, PITCH.stumpsZ - (t - G.ps) * 25));
   if (G.mode === 'bat' && (G.ph === 'hit' || (G.ph === 'result' && G.out && G.out.kind !== 'out' && G.out.runs !== 6 && t - G.ps < 0.6))) {
-    const o = G.out; hit = hitBallScreen(o, G.ph === 'hit' ? clamp((t - G.ps) / o.dur, 0, 1) : 1);
+    const o = G.out; hit = hitBallScreen(G, G.ph === 'hit' ? clamp((t - G.ps) / o.dur, 0, 1) : 1);
   }
   if (delivery && delivery.z > 0.25) drawDelivery(c, delivery);
-  if (hit && hit.d > 4) ballDot(c, hit.x, hit.y, hit.gx, hit.gy, hit.r, true);
+  if (hit && !hit.near) ballDot(c, hit.x, hit.y, hit.gx, hit.gy, hit.r, hit.shadow);
   if (G.mode === 'bat' && G.ph === 'result' && G.out && G.out.kind === 'out') {   // the ball held up after a catch
     const o = G.out, th = o.ang * D2R, s = outfieldScreen(Math.sin(th) * o.dist, Math.cos(th) * o.dist, 2.2);
     if (Math.cos(th) > 0 && Math.abs(o.ang) < 80) ballDot(c, s.x, s.y, s.x, s.gy, Math.max(2.2, 0.11 * s.sc), false);
   }
   drawBatter(c, G, t);
   if (delivery && delivery.z <= 0.25) drawDelivery(c, delivery);
-  if (hit && hit.d <= 4) ballDot(c, hit.x, hit.y, hit.gx, hit.gy, hit.r, true);
+  if (hit && hit.near) ballDot(c, hit.x, hit.y, hit.gx, hit.gy, hit.r, hit.shadow);
   drawStumps(c, PITCH.stumpsZ, t, G.bowled);
 
   drawPop(c, G, t);

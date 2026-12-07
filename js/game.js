@@ -147,7 +147,10 @@ export function update() {
   if (G.ph === 'flight') {
     const tb = t - G.rel, b = ballAt(G.d, tb);
     if (G.sw && !G.res && !G.miss && tb >= Math.max(G.thit, G.sw.t + SWING_LEAD) + 0.01) contact();
-    if (G.ph === 'flight' && !G.res && b.z <= PITCH.stumpsZ - 0.03) passed();
+    if (G.ph === 'flight' && !G.res && b.z <= PITCH.stumpsZ - 0.03) {
+      if (G.sw && !G.miss) contact();          // a late swing started before the ball passed: judge it now
+      if (G.ph === 'flight' && !G.res) passed();
+    }
   } else if (G.ph === 'hit' && t - G.ps >= G.out.dur) {
     const o = G.out; finish(o.kind === 'out' ? { how: o.how } : { runs: o.runs }); G.out = o;
   } else if (G.ph === 'result' && t - G.ps >= (G.pop ? 1.1 : 0.8)) { G.out = null; nextBall(); }
