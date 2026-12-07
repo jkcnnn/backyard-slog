@@ -1,29 +1,32 @@
 <!DOCTYPE html>
-<!-- Scene check for the imported game: draws the batting view with the batter in a given animation.
-     Needs unpacked game files: tests/sc2-scene.html?files=/devfiles/&anim=stance&t=0&ball=3122&bf=10 -->
+<!-- Scene check for the imported game. Needs unpacked game files, e.g.
+     tests/sc2-scene.html?files=/devfiles/&level=T01P01L06&anim=stance&t=0&banim=Slow&bt=2.63&ball=1222&bf=0
+     &w=2600&h=1268&view=-2.1,525.3,2053.7 draws at a given size and view (for overlaying a recording). -->
 <html><head><meta charset="utf-8"><title>SC2 scene</title>
 <style>body{margin:0;background:#222}canvas{display:block}</style></head>
-<body><canvas id="c" width="1600" height="900"></canvas>
+<body><canvas id="c"></canvas>
 <script type="module">
 import * as S from '../js/sc2/scene.js';
 import * as A from '../js/sc2/assets.js';
+import * as M from '../js/sc2/match.js';
 const q = new URLSearchParams(location.search);
 const c = document.getElementById('c'), x = c.getContext('2d');
+c.width = +(q.get('w') || 1600); c.height = +(q.get('h') || 900);
 try {
-  const [stadium, bd, bw, fd] = await Promise.all([S.loadStadium(), S.loadSkeleton('batsman'), S.loadSkeleton('bowler'), S.loadSkeleton('fielder')]);
-  const batter = S.makeSkeleton(bd, q.get('skin') || 'batter_male_headwear', S.LAYOUT.batter);
-  S.pose(batter, q.get('anim') || 'stance', +(q.get('t') || 0));
-  const bowler = S.makeSkeleton(bw, 'Bowler_Male', S.LAYOUT.bowler);
-  S.pose(bowler, q.get('banim') || 'Fast', +(q.get('bt') || 2.6));
-  const T = await S.teams(), bat = T.get(q.get('bat') || 'IND_T20'), bowl = T.get(q.get('bowl') || 'AUS_T20');
-  await S.applyKit(batter, 'batsman', bat, bat.players[0]); await S.applyKit(bowler, 'bowler', bowl, bowl.players[10]);
-  const fielders = await Promise.all(S.LAYOUT.fielders.map(async (at, i) => { const f = S.makeSkeleton(fd, 'Fielder_Male', at); await S.applyKit(f, 'fielder', bowl, bowl.players[i]); S.pose(f, 'idle', 0); return f; }));
-  let ball = null;
+  const levels = await A.json('assets/json/levelsData.json');
+  const id = q.get('level') || 'T01P01L06';
+  const level = levels.flatMap(t => t.pages.flatMap(p => p.levels)).find(l => l.id === id);
+  await M.startLevel(level, {});
+  M.M.paused = true;
+  await new Promise(r => setTimeout(r, 200));
+  const st = M.sceneState(+(q.get('t') || 0), q.get('anim') || 'stance', q.get('banim') || 'Slow', +(q.get('bt') ?? 0));
   if (q.get('ball')) {
-    const g = await A.gaf('assets/BallAnimations/engine_ball_flights_BOWLING_fast/engine_ball_flights_BOWLING_fast_white.gaf');
-    ball = { gaf: g, frame: g.sequences[q.get('ball')][0] + +(q.get('bf') || 0) };
+    const pace = { 1: 'slow', 2: 'medium', 3: 'fast' }[q.get('ball')[0]];
+    const g = await A.gaf(`assets/BallAnimations/engine_ball_flights_BOWLING_${pace}/engine_ball_flights_BOWLING_${pace}_white.gaf`);
+    st.ball = { gaf: g, frame: g.sequences[q.get('ball')][0] + +(q.get('bf') || 0) };
   }
-  S.drawScene(x, c.width, c.height, { stadium, batter, bowler, fielders, ball });
+  if (q.get('view')) { const [vx, vy, vw] = q.get('view').split(',').map(Number); st.view = { x: vx, y: vy, w: vw }; }
+  S.drawScene(x, c.width, c.height, st);
   window.done = 'ok';
-} catch (e) { window.done = 'error: ' + e.message; console.error(e); }
+} catch (e) { window.done = 'error: ' + e.message + e.stack; }
 </script></body></html>

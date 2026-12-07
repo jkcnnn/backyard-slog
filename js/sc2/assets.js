@@ -59,8 +59,8 @@ function makeRegion(r) {
     if (cv) return cv;
     cv = new OffscreenCanvas(Math.max(1, r.w), Math.max(1, r.h));
     const c = cv.getContext('2d');
-    if (r.rotate) {   // stored turned 90 degrees clockwise in the page
-      c.translate(0, r.h); c.rotate(-Math.PI / 2);
+    if (r.rotate) {   // stored turned a quarter turn in the page: turn it back
+      c.translate(r.w, 0); c.rotate(Math.PI / 2);
       c.drawImage(r.page, r.x, r.y, r.h, r.w, 0, 0, r.h, r.w);
     } else c.drawImage(r.page, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
     return cv;
@@ -135,9 +135,13 @@ export const gaf = path => once('g:' + path, async () => {
     } else if (tag === 9) { p += 1; out.fps = dv.getUint8(p - 1); }
     p = end;
   }
-  // Expand to the full state of every frame (1-based, as the file numbers them).
-  const frames = [], state = new Map();
+  // Expand to the full state of every frame (1-based, as the file numbers them). Each sequence
+  // starts from nothing, so objects left over from the previous one don't show.
+  const starts = new Set(Object.values(out.sequences).map(([s]) => s));
+  const frames = [];
+  let state = new Map();
   for (let f = 1; f <= out.frameCount; f++) {
+    if (starts.has(f)) state = new Map();
     for (const s of changes[f] || []) state.set(s.o, s);
     frames[f] = new Map(state);
   }

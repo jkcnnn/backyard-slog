@@ -31,8 +31,8 @@ New ideas raised mid-feature go in the roadmap's parking lot, not into the curre
 | `js/sc2/zip.js`, `importer.js`, `store.js` | Read the APK (a zip) in the browser; keep `assets/json`, `EngineResources/hdr`, `ShellResources/hdr`, `BallAnimations`, kit items and sounds in IndexedDB. |
 | `js/sc2/assets.js` | Load imported files: JSON, images, Spine atlases, Cocos plists, GAF ball flights. `?files=<url>` reads unpacked files from a folder instead (local testing only). |
 | `js/sc2/spine.js` | Small Spine 2.1 player (bones, region attachments, skins, timelines, draw order) for batter, bowler, fielders. |
-| `js/sc2/scene.js` | Draws the batting view in SC2's 2048x2048 design space; `VIEW` is the 2048x1152 window a phone shows, `LAYOUT` the positions (calibrated against the SC2 trailer). |
-| `js/sc2/match.js` | A level: bowler from `bowling_index`, ball from `HittingMatrixRight.json` (frames at 30 fps from release: BALL_SIX is the perfect tap, BALL_WINDOW the window, BALL_TO_BAT contact), shot and ball-flight animations, stars. |
+| `js/sc2/scene.js` | Draws the batting view in SC2's 2048-wide design space (ball-flight coordinates). The screen shows the full width centred on `VIEW_CY`; stadium images sit `LAYER_Y` lower; `LAYOUT` holds positions. All calibrated against Jake's phone recording of the original (a ball flight fitted to it within 1 px). Overlay check: `tests/sc2-scene.html` with `w`, `h`, `view`. |
+| `js/sc2/match.js` | A level: bowler from `bowling_index` (placed so his hand is where the ball flight starts), ball from `HittingMatrix.json` (Left/Right tables are for a batter who has stepped across; not used yet). Frames at 30 fps from release: BALL_SIX is the perfect tap, BALL_WINDOW the window, BALL_TO_BAT contact; the shot animation starts at the tap. |
 | `js/sc2/ui.js` | Load-files screen and the level map from `levelsData.json`. |
 
 For local testing, unpack the APK somewhere outside the repo and symlink it as `devfiles` (git-ignored),

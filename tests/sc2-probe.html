@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- Probe for calibration: prints bone positions and ball-flight points. Needs ?files=/devfiles/ -->
+<html><body><script type="module">
+import * as S from '../js/sc2/scene.js';
+import * as A from '../js/sc2/assets.js';
+const out = {};
+try {
+  const bw = await S.loadSkeleton('bowler');
+  for (const anim of ['Slow', 'Medium', 'Fast', 'FingerSpin', 'WristSpin']) {
+    const ev = bw.animations[anim].events.find(e => e.name === 'ballThrow').time;
+    const sk = S.makeSkeleton(bw, 'Bowler_Male', { x: 0, y: 0, s: 1 });
+    const r = {};
+    for (const t of [0, ev - 0.1, ev, ev + 0.1]) { S.pose(sk, anim, t); r[t.toFixed(2)] = Object.fromEntries(['root', 'Hip', 'Hand_L', 'Hand_R', 'Head', 'Foot_L', 'Foot_R'].map(n => { const b = sk.bone(n); return [n, [Math.round(b.wx), Math.round(b.wy)]]; })); }
+    out[anim] = { ev, r };
+  }
+  for (const pace of ['slow', 'medium', 'fast']) {
+    const g = await A.gaf(`assets/BallAnimations/engine_ball_flights_BOWLING_${pace}/engine_ball_flights_BOWLING_${pace}_white.gaf`);
+    out[pace] = Object.fromEntries(Object.entries(g.sequences).slice(0, 3).map(([k, [s, e]]) => [k, [s, e, [...g.frames[s].values()].map(st => [st.o, Math.round(st.m[4]), Math.round(st.m[5]), +st.m[0].toFixed(2)])]]));
+  }
+} catch (e) { out.err = e.message; }
+window.done = JSON.stringify(out);
+</script></body></html>

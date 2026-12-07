@@ -1,5 +1,5 @@
 // A level played with the imported game's own data: its bowlers, its ball flights, and its rules
-// table (HittingMatrixRight.json), which for every delivery says when the ball arrives, how wide the
+// table (HittingMatrix.json; the Left and Right tables are for when the batter has stepped across), which for every delivery says when the ball arrives, how wide the
 // timing window is, which button plays it, and what happens otherwise. Times are in the game's
 // frames (30 per second), counted from the moment the bowler lets go.
 import * as A from './assets.js';
@@ -19,7 +19,7 @@ let D = null;   // loaded data shared by every level
 async function loadAll() {
   if (D) return D;
   const [matrix, batD, bowlD, fieldD, umpD, teams] = await Promise.all([
-    A.json('assets/json/HittingMatrixRight.json'), S.loadSkeleton('batsman'), S.loadSkeleton('bowler'), S.loadSkeleton('fielder'),
+    A.json('assets/json/HittingMatrix.json'), S.loadSkeleton('batsman'), S.loadSkeleton('bowler'), S.loadSkeleton('fielder'),
     S.loadSkeleton('umpire').catch(() => null), S.teams()]);
   D = { matrix, batD, bowlD, fieldD, umpD, teams };
   return D;
@@ -43,28 +43,32 @@ export async function startLevel(level, hooks) {
   const overBowler = o => order[o % order.length] ?? 0;
   I.cb = overBowler(0);
 
-  const batter = S.makeSkeleton(d.batD, 'batter_male_headwear', S.LAYOUT.batter);
+  const batter = S.makeSkeleton(d.batD, 'batter_male', S.LAYOUT.batter);
+  ['Hair_Base', 'Ponytail_Base', 'Ponytail_Render'].forEach(n => batter.hidden.add(n));   // under the helmet
   await S.applyKit(batter, 'batsman', bat, bat.players[0]);
   const bowler = S.makeSkeleton(d.bowlD, 'Bowler_Male', S.LAYOUT.bowler);
+  const umpire = d.umpD ? S.makeSkeleton(d.umpD, (level.stadium && level.stadium.ball) === 'red' ? 'Umpire_red' : 'Umpire_white', S.LAYOUT.umpire) : null;
   const fielders = await Promise.all(S.LAYOUT.fielders.map(async (at, i) => { const f = S.makeSkeleton(d.fieldD, 'Fielder_Male', at); await S.applyKit(f, 'fielder', bowl, bowl.players[i]); return f; }));
   Object.assign(M, {
-    active: true, paused: false, t: 0, level, bat, bowl, bowlers, overBowler, stadium, batter, bowler, fielders,
+    active: true, paused: false, t: 0, level, bat, bowl, bowlers, overBowler, stadium, batter, bowler, umpire, fielders,
     I, G: { mode: 'bat', I, A: target ? { bat: { ab: bowl.short }, runs: target - 1 } : null },
     ballColour: (level.stadium && level.stadium.ball) || 'white', stats: { fours: 0, sixes: 0, hits: 0, streak4: 0, best4: 0, streak6: 0, best6: 0 },
     ball: null, done: false,
   });
-  nextBall();
+  await nextBall();
 }
 
 async function nextBall() {
   const I = M.I, bw = M.bowlers[I.cb] || M.bowlers[0];
   await applyBowlerKit(bw);
-  const style = bw.bowlStyle, entries = D.matrix.filter(e => e.STYLE.toLowerCase() === style.toLowerCase());
-  const e = pick(entries.length ? entries : D.matrix);
+  const style = bw.bowlStyle, want = style === 'Medium' ? 'medium pace' : style.toLowerCase();
+  const entries = D.matrix.filter(e => e.STYLE.toLowerCase() === want);
+  const e = (M.forceCode && D.matrix.find(x => x.BALL_CODE === M.forceCode)) || pick(entries.length ? entries : D.matrix);   // forceCode: tests only
   const code = String(e.BALL_CODE), pace = { 1: 'slow', 2: 'medium', 3: 'fast' }[code[0]];
   const g = await A.gaf(`${BALL_DIR}BOWLING_${pace}/engine_ball_flights_BOWLING_${pace}_${M.ballColour}.gaf`);
   const seq = g.sequences[code] || Object.values(g.sequences)[0];
   const bowlAnim = BOWL_ANIM[style] || 'Medium', ba = D.bowlD.animations[bowlAnim];
+  anchorBowler(bowlAnim, evTime(ba, 'ballThrow') ?? 2.63, g, seq[0]);
   M.ball = {
     e, g, seq, bowlAnim, start: M.t,
     rel: M.t + (evTime(ba, 'ballThrow') ?? 2.63), stance: M.t + (evTime(ba, 'batsmanStance') ?? 2.1),
@@ -72,6 +76,19 @@ async function nextBall() {
   };
   M.hooks.ballStarted && M.hooks.ballStarted();
 }
+// Place the bowler so his bowling hand is exactly where the ball flight starts at the moment he lets
+// go, and his feet are on the ground under it (the ball's shadow at release).
+function anchorBowler(anim, at, g, f0) {
+  const st = g.frames[f0], ball = st && st.get(5), shadow = st && st.get(4);
+  if (!ball || !shadow) return;
+  const sk = M.bowler;
+  sk.x = 0; sk.y = 0; sk.scale = 1;
+  S.pose(sk, anim, at);
+  const h = sk.bone('Hand_R'), feet = Math.min(sk.bone('Foot_L').wy, sk.bone('Foot_R').wy);
+  const s = (shadow.m[5] - ball.m[5]) / (h.wy - feet);
+  sk.scale = s; sk.x = ball.m[4] - h.wx * s; sk.y = ball.m[5] + h.wy * s;
+}
+
 async function applyBowlerKit(bw) {
   if (M.bowlerFor === bw) return;
   M.bowlerFor = bw; M.bowler.tints.clear();
@@ -213,6 +230,7 @@ export function draw(c, W, H) {
   else if (b && M.t >= b.stance) S.pose(M.batter, 'stance', M.t - b.stance, true);
   else S.pose(M.batter, 'stance_idle', b ? M.t - b.start : M.t, true);
   M.fielders.forEach((fl, i) => S.pose(fl, 'idle', M.t + i * 0.37, true));
+  if (M.umpire) S.pose(M.umpire, 'four', 0);
 
   let ball = null;
   if (b && f >= 0) {
@@ -224,7 +242,7 @@ export function draw(c, W, H) {
       if (n <= b.seq[1] && !(b.runs && f >= b.e.BALL_TO_BAT)) ball = { gaf: b.g, frame: n, front: f >= b.e.BALL_TO_BAT };
     }
   }
-  S.drawScene(c, W, H, { stadium: M.stadium, batter: M.batter, bowler: M.bowler, fielders: M.fielders, ball, stumpsBroken: b && b.broken });
+  S.drawScene(c, W, H, { stadium: M.stadium, batter: M.batter, bowler: M.bowler, umpire: M.umpire, fielders: M.fielders, ball, stumpsBroken: b && b.broken });
   if (b && b.text && b.scored) banner(c, W, H, b.text, M.t - (b.endAt - BETWEEN));
 }
 
@@ -238,4 +256,13 @@ function banner(c, W, H, txt, age) {
   c.strokeText(txt, W / 2, H * 0.36); c.fillStyle = out ? '#ff3b30' : txt.endsWith('!') ? '#ffcf3a' : '#ffffff';
   c.fillText(txt, W / 2, H * 0.36);
   c.restore();
+}
+
+// For the scene check page: everyone posed at given times, without a ball.
+export function sceneState(t, batAnim, bowlAnim, bowlT) {
+  S.pose(M.batter, batAnim, t);
+  S.pose(M.bowler, bowlAnim, bowlT);
+  M.fielders.forEach(fl => S.pose(fl, 'idle', 0));
+  if (M.umpire) S.pose(M.umpire, 'four', 0);
+  return { stadium: M.stadium, batter: M.batter, bowler: M.bowler, umpire: M.umpire, fielders: M.fielders };
 }

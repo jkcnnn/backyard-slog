@@ -29,6 +29,7 @@ export class Skeleton {
     this.skins = ['default'];
     this.tints = new Map();                     // slot name -> '#rrggbb' multiply colour (kit colours)
     this.overrides = new Map();                 // attachment name -> region name (kit items)
+    this.hidden = new Set();                    // slot names not drawn (hair under a helmet)
     this.x = 0; this.y = 0; this.scale = 1; this.flipX = false;
   }
   setSkins(names) { this.skins = ['default', ...names]; }
@@ -66,7 +67,7 @@ export class Skeleton {
     c.scale(this.flipX ? -this.scale : this.scale, -this.scale);       // Spine is y-up
     for (const si of this.drawOrder) {
       const slot = this.slots[si];
-      if (!slot.attachment) continue;
+      if (!slot.attachment || this.hidden.has(slot.name)) continue;
       const a = this.attachmentFor(slot.name, slot.attachment);
       if (!a || (a.type && a.type !== 'region')) continue;
       const rname = this.overrides.get(a.name || slot.attachment) || a.name || slot.attachment;

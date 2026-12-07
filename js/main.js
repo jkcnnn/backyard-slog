@@ -29,6 +29,7 @@ async function playLevel(l) {
   document.getElementById('emenu').textContent = 'Levels';
   document.getElementById('quit').textContent = 'Quit to levels';
   ui.hideOverlays(); ui.setInMatch(true); ui.showBats(true);
+  document.getElementById('stage').classList.add('full');
   await sc2.startLevel(l, {
     scored: G => hud(G),
     ballStarted: () => hud(sc2.M.G),
@@ -43,7 +44,7 @@ async function playLevel(l) {
   hud(sc2.M.G);
 }
 const inLevel = () => sc2.M.active;
-function leaveLevel() { sc2.quit(); ui.showBats(false); ui.setInMatch(false); sc2ui.showLevels(); }
+function leaveLevel() { sc2.quit(); ui.showBats(false); ui.setInMatch(false); document.getElementById('stage').classList.remove('full'); sc2ui.showLevels(); }
 
 sc2ui.initSc2Screens({ play: playLevel });
 ui.initScreens({
