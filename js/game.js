@@ -13,7 +13,7 @@ import * as store from './save.js';
 import { sfx, unlock, setMuted, isMuted } from './audio.js';
 import { hud } from './ui/hud.js';
 import * as ui from './ui/screens.js';
-import { shotFor } from './render/batter.js';
+import { shotFor, poseParams } from './render/batter.js';
 
 let G = { mode: 'menu', F: [] };
 let clock = 0, paused = true;
@@ -59,7 +59,7 @@ function startBall() {
   G.win = timingWindows(G.opp.st);
   G.thit = G.d.thit;
   G.ph = 'runup'; G.t0 = now(); G.rel = G.t0 + BOWLER_TYPES[G.d.type].ru + 0.2;
-  G.sw = null; G.res = false; G.miss = false; G.out = null; G.bowled = null; G.force = null; G.pop = null; G.note = null; G.relaxAt = null;
+  G.sw = null; G.res = false; G.miss = false; G.out = null; G.bowled = null; G.force = null; G.pop = null; G.note = null; G.relaxAt = null; G.ct = null;
   hud(G);
 }
 
@@ -68,7 +68,7 @@ export function shot(side) {
   if (G.mode !== 'bat' || G.ph !== 'flight' || G.sw) return;
   const t = now() - G.rel;
   if (t < 0.05) return;
-  G.sw = { side, t, at: now(), shot: shotFor(G.d, side) };
+  G.sw = { side, t, at: now(), shot: shotFor(G.d, side), from: poseParams(G, now()) };   // swing starts from the pose on screen
 }
 
 function contact() {
@@ -77,7 +77,7 @@ function contact() {
   G.tim = j.label;
   if (j.miss) { G.miss = true; G.force = j.force || null; return; }
   const r = j.outcome;
-  G.res = true;
+  G.res = true; G.ct = now() - G.rel;   // when contact happened, so the hit ball starts where the ball was drawn
   G.out = shotPath(G.F, G.d, G.sw.side, r, dt / G.win.q);
   G.ph = 'hit'; G.ps = now();
   sfx(r === 'C' || r === 0 ? 'edge' : 'crack');

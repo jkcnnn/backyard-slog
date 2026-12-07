@@ -1,7 +1,7 @@
 // Offline support. Bump VERSION whenever files change so phones pick up the new game.
 // Pages are fetched network-first (fresh when online, cached when offline); everything else
 // is served from the cache and refreshed in the background.
-const VERSION = 'slog-v7';
+const VERSION = 'slog-v8';
 const FILES = [
   './', './index.html', './css/style.css', './manifest.webmanifest',
   './js/main.js', './js/game.js', './js/config.js', './js/util.js', './js/save.js', './js/audio.js',

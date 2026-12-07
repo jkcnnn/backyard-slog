@@ -9,7 +9,7 @@ import { drawFigure, drawBat, STAND, READY, CATCH, runnerPose } from '../js/rend
 import { batterPose, SHOTS } from '../js/render/batter.js';
 const params = new URLSearchParams(location.search);
 const shots = params.get('shots') ? params.get('shots').split(',') : Object.keys(SHOTS);
-const times = params.get('fps') ? Array.from({ length: 12 }, (_, i) => i / +params.get('fps')) : [0, 0.07, 0.14, 0.2, 0.28, 0.6];
+const times = params.get('fps') ? Array.from({ length: 12 }, (_, i) => i / +params.get('fps')) : [0, 0.06, 0.1, 0.14, 0.22, 0.3];
 const cw = params.get('fps') ? 130 : 170, ch = 250, c = document.getElementById('c'), x = c.getContext('2d');
 c.width = cw * (times.length + 1); c.height = ch * (shots.length + 1);
 x.fillStyle = '#3f9a3a'; x.fillRect(0, 0, c.width, c.height);

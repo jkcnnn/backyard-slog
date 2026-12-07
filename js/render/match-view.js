@@ -85,7 +85,7 @@ function drawDelivery(c, b) {
 // shots behind the bat. The end point uses the same outfield mapping as the fielders, so they meet.
 function hitBallScreen(G, u) {
   const o = G.out, { W, H } = view, th = o.ang * D2R;
-  const cb = ballAtZ(G.d, PITCH.hitZ), S = P(cb.x, cb.y, PITCH.hitZ), Sg = P(cb.x, 0, PITCH.hitZ);
+  const cb = G.ct != null ? ballAt(G.d, G.ct) : ballAtZ(G.d, PITCH.hitZ), S = P(cb.x, cb.y, cb.z), Sg = P(cb.x, 0, cb.z);
   const caught = o.kind === 'out', six = o.runs === 6, lofted = caught || six;
   const dist = o.runs === 4 ? Math.min(o.dist, 66) : o.dist;   // fours stop at the rope
   const xe = Math.sin(th) * dist, ye = Math.cos(th) * dist, front = ye > 0 && Math.abs(o.ang) < 100;
@@ -97,7 +97,7 @@ function hitBallScreen(G, u) {
   const e = lofted ? 1 - (1 - u) ** 1.25 : 1 - (1 - u) ** 2.2;
   const q = (a, b, c) => (1 - e) * (1 - e) * a + 2 * (1 - e) * e * b + e * e * c;
   let x = q(S.x, C.x, E.x), y = q(S.y, C.y, E.y);
-  if (!lofted) y -= Math.abs(Math.sin(e * 7)) * (1 - e) ** 2 * 0.05 * H;   // a few bounces along the ground
+  if (!lofted) y -= Math.abs(Math.sin(e * 5)) * (1 - e) ** 3 * 0.02 * H;   // a couple of small bounces along the ground
   return { x, y, gx: lerp(Sg.x, Eg.x, e), gy: lerp(Sg.y, Eg.y, e), r: lerp(Math.max(3, 0.075 * S.s), er, e), shadow: !lofted || e > 0.85, near: e < 0.08 };
 }
 

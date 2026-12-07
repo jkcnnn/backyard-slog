@@ -42,9 +42,10 @@ export function ballAtZ(d, z) {
 const inv = z => 1 / ((z > 0 ? z * CAMERA.depthStretch : z) + CAMERA.distance);
 const fromInv = w => { const zv = 1 / w - CAMERA.distance; return zv > 0 ? zv / CAMERA.depthStretch : zv; };
 export function zAt(d, t) {
-  if (t > d.thit) return ZH - (t - d.thit) * (RZ / d.T);   // past the bat: carry on at the ball's real speed
-  const w0 = inv(RZ), w1 = inv(ZH);
-  return fromInv(w0 + (w1 - w0) * (t / d.thit));
+  const w0 = inv(RZ), w1 = inv(ZH), tau = t / d.thit;
+  // Past the bat it speeds up smoothly (no jump in speed) and reaches the stumps about 0.2 x thit later.
+  const w = tau <= 1 ? w0 + (w1 - w0) * tau : w1 + (w1 - w0) * (tau - 1) + 1.0 * (tau - 1) ** 2;
+  return fromInv(w);
 }
 export const ballAt = (d, t) => ballAtZ(d, zAt(d, t));
 

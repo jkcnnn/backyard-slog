@@ -3,35 +3,42 @@
 // shots are keyframes of those parameters, so new shots are just new numbers.
 // Bat angle: 0 = pointing down, 90 = forward (off side), 180 = up, 270 = back (leg side).
 //
-// Timeline of a shot (seconds after the tap), matched to the reference footage:
-//   0 -> 0.07 backlift, 0.07 -> 0.14 down-swing to contact (SWING_LEAD), 0.14 -> 0.28 follow-through,
-//   then the follow-through is held until the result has shown, then the batter relaxes back to stance.
+// Timeline of a shot (seconds after the tap), matched frame by frame to the reference footage:
+//   0 -> 0.06 a short wind-up (the bat stays low: no big backlift), 0.06 -> 0.14 into contact
+//   (SWING_LEAD), 0.14 -> 0.30 follow-through, held until the result has shown, then back to stance.
+// Each shot turns the bat through roughly half a circle, never a full one. A swing always starts
+// from the pose on screen at the moment of the tap, so nothing jumps.
 import { lerp, clamp, D2R } from '../util.js';
 import { solve2 } from './rig.js';
 
 // Bone lengths (metres): long, lanky limbs like the reference.
 const UPPER_ARM = 0.31, FOREARM = 0.29, THIGH = 0.5, SHIN = 0.52, GRIP_GAP = 0.12;
 
-const STANCE = { fbx: -0.14, ffx: 0.26, hx: 0.04, hy: 0.98, lean: 0.15, hands: [0.3, 0.92], bat: 8 };
-const PRELIFT = { ...STANCE, hands: [0.24, 1.06], bat: -40 };
-const BACKLIFT = { fbx: -0.14, ffx: 0.3, hx: 0.02, hy: 0.97, lean: 0.12, hands: [0.05, 1.42], bat: -150 };
-const LEAVE = { fbx: -0.14, ffx: 0.32, hx: 0.04, hy: 0.98, lean: 0.1, hands: [0.05, 1.75], bat: 182 };
+export const STANCE = { fbx: -0.14, ffx: 0.26, hx: 0.04, hy: 0.98, lean: 0.15, hands: [0.3, 0.92], bat: 8 };
 
+// load = the wind-up pose, contact = bat meeting the ball, follow = the held finish.
 export const SHOTS = {
-  drive: { contact: { fbx: -0.12, ffx: 0.5, hx: 0.14, hy: 0.9, lean: 0.2, hands: [0.42, 0.78], bat: 0 },
-           follow: { fbx: -0.06, ffx: 0.52, hx: 0.18, hy: 0.93, lean: 0.14, hands: [0.2, 1.72], bat: 195 } },
-  cut:   { contact: { fbx: -0.05, ffx: 0.3, hx: 0.06, hy: 0.95, lean: 0.14, hands: [0.45, 1.25], bat: 85 },
-           follow: { fbx: -0.05, ffx: 0.3, hx: 0.05, hy: 0.96, lean: 0.1, hands: [0.1, 1.35], bat: 250 } },
-  upper: { contact: { fbx: -0.1, ffx: 0.28, hx: 0.04, hy: 0.98, lean: 0.08, hands: [0.38, 1.6], bat: 125 },
-           follow: { fbx: -0.1, ffx: 0.28, hx: 0.02, hy: 0.99, lean: 0.04, hands: [0.1, 1.85], bat: 200 } },
-  flick: { contact: { fbx: -0.12, ffx: 0.42, hx: 0.1, hy: 0.92, lean: 0.16, hands: [0.38, 0.85], bat: 15 },
-           follow: { fbx: -0.1, ffx: 0.38, hx: 0.06, hy: 0.94, lean: 0.08, hands: [-0.05, 1.2], bat: -70 } },
-  pull:  { contact: { fbx: -0.2, ffx: 0.25, hx: 0, hy: 0.96, lean: 0.1, hands: [0.28, 1.3], bat: 85 },
-           follow: { fbx: -0.2, ffx: 0.22, hx: -0.03, hy: 0.97, lean: 0.05, hands: [-0.05, 1.62], bat: 235 } },
-  hook:  { contact: { fbx: -0.2, ffx: 0.2, hx: -0.02, hy: 0.98, lean: 0.06, hands: [0.22, 1.62], bat: 110 },
-           follow: { fbx: -0.22, ffx: 0.18, hx: -0.05, hy: 0.99, lean: 0.02, hands: [-0.1, 1.85], bat: 230 } },
-  sweep: { contact: { fbx: -0.25, ffx: 0.5, kb: [-0.05, 0.08], kf: [0.38, 0.45], hx: 0.05, hy: 0.5, lean: 0.32, hands: [0.4, 0.55], bat: 75 },
-           follow: { fbx: -0.25, ffx: 0.5, kb: [-0.05, 0.08], kf: [0.38, 0.45], hx: 0.05, hy: 0.5, lean: 0.25, hands: [0.02, 0.75], bat: -60 } },
+  drive: { load: { fbx: -0.14, ffx: 0.34, hx: 0.06, hy: 0.96, lean: 0.14, hands: [0.18, 1.12], bat: -35 },
+           contact: { fbx: -0.12, ffx: 0.5, hx: 0.14, hy: 0.9, lean: 0.2, hands: [0.42, 0.8], bat: 5 },
+           follow: { fbx: -0.06, ffx: 0.52, hx: 0.18, hy: 0.93, lean: 0.14, hands: [0.28, 1.7], bat: 165 } },
+  cut:   { load: { fbx: -0.12, ffx: 0.28, hx: 0.04, hy: 0.97, lean: 0.12, hands: [0.2, 1.3], bat: 20 },
+           contact: { fbx: -0.05, ffx: 0.3, hx: 0.06, hy: 0.95, lean: 0.14, hands: [0.45, 1.22], bat: 88 },
+           follow: { fbx: -0.05, ffx: 0.3, hx: 0.05, hy: 0.96, lean: 0.1, hands: [0.32, 1.5], bat: 150 } },
+  upper: { load: { fbx: -0.12, ffx: 0.28, hx: 0.04, hy: 0.98, lean: 0.1, hands: [0.22, 1.35], bat: 40 },
+           contact: { fbx: -0.1, ffx: 0.28, hx: 0.04, hy: 0.98, lean: 0.08, hands: [0.36, 1.58], bat: 115 },
+           follow: { fbx: -0.1, ffx: 0.28, hx: 0.02, hy: 0.99, lean: 0.04, hands: [0.2, 1.85], bat: 175 } },
+  flick: { load: { fbx: -0.14, ffx: 0.34, hx: 0.06, hy: 0.96, lean: 0.14, hands: [0.24, 1.0], bat: 30 },
+           contact: { fbx: -0.12, ffx: 0.42, hx: 0.1, hy: 0.92, lean: 0.16, hands: [0.38, 0.88], bat: 15 },
+           follow: { fbx: -0.1, ffx: 0.38, hx: 0.06, hy: 0.94, lean: 0.08, hands: [0.12, 1.15], bat: -60 } },
+  pull:  { load: { fbx: -0.18, ffx: 0.25, hx: 0.01, hy: 0.97, lean: 0.12, hands: [0.3, 1.12], bat: 60 },
+           contact: { fbx: -0.2, ffx: 0.25, hx: 0, hy: 0.96, lean: 0.1, hands: [0.32, 1.3], bat: 88 },
+           follow: { fbx: -0.2, ffx: 0.22, hx: -0.03, hy: 0.97, lean: 0.05, hands: [0.02, 1.62], bat: 238 } },
+  hook:  { load: { fbx: -0.18, ffx: 0.22, hx: 0, hy: 0.98, lean: 0.08, hands: [0.28, 1.35], bat: 70 },
+           contact: { fbx: -0.2, ffx: 0.2, hx: -0.02, hy: 0.98, lean: 0.06, hands: [0.26, 1.6], bat: 110 },
+           follow: { fbx: -0.22, ffx: 0.18, hx: -0.05, hy: 0.99, lean: 0.02, hands: [-0.05, 1.85], bat: 230 } },
+  sweep: { load: { fbx: -0.22, ffx: 0.45, kb: [-0.05, 0.2], kf: [0.36, 0.5], hx: 0.05, hy: 0.62, lean: 0.28, hands: [0.3, 0.75], bat: 40 },
+           contact: { fbx: -0.25, ffx: 0.5, kb: [-0.05, 0.08], kf: [0.38, 0.45], hx: 0.05, hy: 0.5, lean: 0.32, hands: [0.4, 0.55], bat: 78 },
+           follow: { fbx: -0.25, ffx: 0.5, kb: [-0.05, 0.08], kf: [0.38, 0.45], hx: 0.05, hy: 0.5, lean: 0.25, hands: [0.1, 0.8], bat: -30 } },
 };
 
 // Which shot a tap plays, from the side tapped and the delivery.
@@ -77,23 +84,22 @@ function joints(p) {
   return { fb, kb, ff, kf, hip, neck, head, sb, sf, eb: armB2.mid, hb: armB2.end, ef: armF.mid, hf };
 }
 
-// The pose at time t, from game state. Returns {J, bat, shot}.
-export function batterPose(G, t) {
+// Pose parameters at time t, from game state.
+export function poseParams(G, t) {
   let p = STANCE;
   const sw = G.sw;
   if (sw) {
-    const S = SHOTS[sw.shot], u = t - sw.at;
-    p = u < 0.07 ? mix(STANCE, BACKLIFT, ease(clamp(u / 0.07, 0, 1)))
-      : u < 0.14 ? mix(BACKLIFT, S.contact, ease((u - 0.07) / 0.07))
-      : mix(S.contact, S.follow, ease(clamp((u - 0.14) / 0.14, 0, 1)));
-  } else if (G.mode === 'bat' && G.d && (G.ph === 'flight' || G.ph === 'result')) {
-    const tb = t - G.rel;
-    p = mix(STANCE, PRELIFT, ease(clamp(tb / 0.35, 0, 1)));
-    if (G.d.line === 'off' || G.d.line === 'wide') {   // leaving it: bat lifted high out of the way
-      const k = clamp((tb - (G.thit - 0.3)) / 0.18, 0, 1);
-      if (k > 0) p = mix(p, LEAVE, ease(k));
-    }
+    const S = SHOTS[sw.shot], u = t - sw.at, from = sw.from || STANCE;
+    p = u < 0.06 ? mix(from, S.load, ease(clamp(u / 0.06, 0, 1)))
+      : u < 0.14 ? mix(S.load, S.contact, ease((u - 0.06) / 0.08))
+      : mix(S.contact, S.follow, ease(clamp((u - 0.14) / 0.16, 0, 1)));
   }
   if (G.relaxAt != null && t > G.relaxAt) p = mix(p, STANCE, ease(clamp((t - G.relaxAt) / 0.35, 0, 1)));
-  return { J: joints(p), bat: p.bat, shot: sw && sw.shot };
+  return p;
+}
+
+// The pose at time t, as rig joints. Returns {J, bat, shot}.
+export function batterPose(G, t) {
+  const p = poseParams(G, t);
+  return { J: joints(p), bat: p.bat, shot: G.sw && G.sw.shot };
 }
