@@ -46,7 +46,7 @@ function drawBatter(c, G, t) {
   const team = G.I.bat, { J, bat } = batterPose(G, t), g = P(BATTER_X, 0, 0);
   const style = { body: team.c, legs: team.c, acc: team.c2, sleeve: '#ffffff', pads: true, gloves: true, helmet: team.c, hair: '#6b3b1f', face: 1 };
   drawFigure(c, g.x, g.y, g.s, J, style);
-  const hands = { x: g.x + J.hb[0] * g.s, y: g.y - J.hb[1] * g.s };
+  const hands = { x: g.x + J.hf[0] * g.s, y: g.y - J.hf[1] * g.s };   // top hand at the top of the handle
   drawBat(c, hands, bat, g.s, 1);
   // front glove over the handle
   c.fillStyle = '#151a28'; c.beginPath(); c.arc(hands.x, hands.y, 0.06 * g.s + 1.5, 0, 7); c.fill();

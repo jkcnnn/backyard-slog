@@ -96,9 +96,11 @@ export function drawFigure(c, sx, sy, sc, J, o) {
     const sx2 = o.front ? 0 : dir * 0.06 * sc;
     blob(c, ft.x + sx2, ft.y - 0.03 * sc, w(o.front ? 0.07 : 0.12), w(0.045), dark ? '#e4e2da' : '#ffffff');
   };
+  // Arms hang from two shoulders, not from the neck: set by the pose (sb/sf) or derived here.
+  const S = shoulders(J, o.front);
   const arm = (e, h, dark) => {
-    const nk = q('neck'), el = q(e), hd = q(h);
-    capsule(c, nk, el, w(0.05), w(0.044), dark ? darker(sleeve, 0.18) : sleeve);
+    const sh = { x: sx + S[e === 'eb' ? 'sb' : 'sf'][0] * sc, y: sy - S[e === 'eb' ? 'sb' : 'sf'][1] * sc }, el = q(e), hd = q(h);
+    capsule(c, sh, el, w(0.05), w(0.044), dark ? darker(sleeve, 0.18) : sleeve);
     capsule(c, el, hd, w(0.04), w(0.034), dark ? darker(skin, 0.12) : skin);
     if (o.gloves) blob(c, hd.x, hd.y, w(0.058), w(0.058), dark ? '#e4e2da' : '#ffffff');
     else blob(c, hd.x, hd.y, w(0.038), w(0.038), skin);
@@ -154,6 +156,31 @@ function drawHead(c, h, sc, o, dir) {
   }
 }
 const w2 = (sc, m) => Math.max(0.6, m * sc);
+
+// Shoulder points for a pose: front-on figures have them either side of the neck, side-on figures
+// slightly in front of and behind it (the batter's pose sets them itself).
+export function shoulders(J, front) {
+  if (J.sb && J.sf) return { sb: J.sb, sf: J.sf };
+  const n = J.neck;
+  return front ? { sb: [n[0] - 0.13, n[1] - 0.05], sf: [n[0] + 0.13, n[1] - 0.05] }
+               : { sb: [n[0] - 0.03, n[1] - 0.05], sf: [n[0] + 0.04, n[1] - 0.05] };
+}
+
+// Two-bone inverse kinematics: given a root (shoulder or hip), a target (hand or foot) and the two
+// bone lengths, return the middle joint (elbow or knee) and the reachable end point. `bend` picks
+// which of the two possible solutions: a function scoring a candidate middle joint, highest wins.
+export function solve2(root, target, l1, l2, bend) {
+  const dx = target[0] - root[0], dy = target[1] - root[1];
+  let d = Math.hypot(dx, dy) || 1e-6;
+  const ux = dx / d, uy = dy / d;
+  const reach = l1 + l2 - 1e-4;
+  const end = d > reach ? [root[0] + ux * reach, root[1] + uy * reach] : target;
+  d = Math.min(d, reach);
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  const bx = root[0] + ux * a, by = root[1] + uy * a;
+  const m1 = [bx - uy * h, by + ux * h], m2 = [bx + uy * h, by - ux * h];
+  return { mid: bend(m1) >= bend(m2) ? m1 : m2, end };
+}
 
 // Draw a figure standing at world position (px, 0, pz).
 export function drawFigureAt(c, px, pz, J, o) {

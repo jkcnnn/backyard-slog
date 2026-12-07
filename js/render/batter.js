@@ -6,7 +6,11 @@
 // Timeline of a shot (seconds after the tap), matched to the reference footage:
 //   0 -> 0.07 backlift, 0.07 -> 0.14 down-swing to contact (SWING_LEAD), 0.14 -> 0.28 follow-through,
 //   then the follow-through is held until the result has shown, then the batter relaxes back to stance.
-import { lerp, clamp } from '../util.js';
+import { lerp, clamp, D2R } from '../util.js';
+import { solve2 } from './rig.js';
+
+// Bone lengths (metres): long, lanky limbs like the reference.
+const UPPER_ARM = 0.31, FOREARM = 0.29, THIGH = 0.5, SHIN = 0.52, GRIP_GAP = 0.12;
 
 const STANCE = { fbx: -0.14, ffx: 0.26, hx: 0.04, hy: 0.98, lean: 0.15, hands: [0.3, 0.92], bat: 8 };
 const PRELIFT = { ...STANCE, hands: [0.24, 1.06], bat: -40 };
@@ -41,19 +45,36 @@ const ease = t => t * t * (3 - 2 * t);
 function mix(a, b, t) {
   const out = {};
   for (const k of ['fbx', 'ffx', 'hx', 'hy', 'lean', 'bat']) out[k] = lerp(a[k], b[k], t);
-  out.hands = [lerp(a.hands[0], b.hands[0], t), lerp(a.hands[1], b.hands[1], t)];
+  // Hands sweep in an arc around the shoulders rather than cutting straight across.
+  const px = lerp(a.hx + a.lean, b.hx + b.lean, t), py = lerp(a.hy, b.hy, t) + 0.5;
+  const pa = Math.atan2(a.hands[1] - (a.hy + 0.5), a.hands[0] - (a.hx + a.lean)), pb = Math.atan2(b.hands[1] - (b.hy + 0.5), b.hands[0] - (b.hx + b.lean));
+  let da = pb - pa; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+  const ra = Math.hypot(a.hands[0] - (a.hx + a.lean), a.hands[1] - (a.hy + 0.5)), rb = Math.hypot(b.hands[0] - (b.hx + b.lean), b.hands[1] - (b.hy + 0.5));
+  const ang = pa + da * t, rad = lerp(ra, rb, t);
+  out.hands = [px + Math.cos(ang) * rad, py + Math.sin(ang) * rad];
   for (const k of ['kb', 'kf']) if (a[k] || b[k]) { const A = a[k] || null, B = b[k] || null; out[k] = A && B ? [lerp(A[0], B[0], t), lerp(A[1], B[1], t)] : (t < 0.5 ? A : B); }
   return out;
 }
 
-// Parameters -> rig joints.
+// Parameters -> rig joints. Elbows and knees are solved from fixed bone lengths so limbs never
+// stretch: knees bend forward; the front (top-hand) elbow points down and forward, the back
+// (bottom-hand) elbow down and back. The top hand holds the top of the handle; the bottom hand sits
+// GRIP_GAP further down the bat, so the bat always looks gripped.
 function joints(p) {
-  const fb = [p.fbx, 0], ff = [p.ffx, 0], hip = [p.hx, p.hy];
-  const kb = p.kb || [(hip[0] + fb[0]) / 2 + 0.07, (hip[1] + fb[1]) / 2];
-  const kf = p.kf || [(hip[0] + ff[0]) / 2 + 0.09, (hip[1] + ff[1]) / 2];
+  const hip = [p.hx, p.hy];
+  const kneeFwd = m => m[0] * 1 - Math.abs(m[1] - hip[1] / 2) * 0.1;
+  const legB = solve2(hip, [p.fbx, 0], THIGH, SHIN, kneeFwd), legF = solve2(hip, [p.ffx, 0], THIGH, SHIN, kneeFwd);
+  const kb = p.kb || legB.mid, kf = p.kf || legF.mid;
+  const fb = p.kb ? [p.fbx, 0] : legB.end, ff = p.kf ? [p.ffx, 0] : legF.end;
   const neck = [hip[0] + p.lean, hip[1] + 0.57], head = [neck[0] + 0.07 + p.lean * 0.2, neck[1] + 0.19];
-  const h = p.hands, mid = [(neck[0] + h[0]) / 2, (neck[1] - 0.08 + h[1]) / 2];
-  return { fb, kb, ff, kf, hip, neck, head, eb: [mid[0] - 0.07, mid[1] - 0.04], hb: h, ef: [mid[0] + 0.06, mid[1] - 0.07], hf: h };
+  const sf = [neck[0] + 0.04, neck[1] - 0.05], sb = [neck[0] - 0.03, neck[1] - 0.05];
+  const a = p.bat * D2R, dir = [Math.sin(a), -Math.cos(a)];
+  const top = p.hands;
+  const armF = solve2(sf, top, UPPER_ARM, FOREARM, m => -m[1] + 0.6 * m[0]);
+  // If the hands are out of reach, the bat follows the top hand that was actually reached.
+  const hf = armF.end, hb = [hf[0] + dir[0] * GRIP_GAP, hf[1] + dir[1] * GRIP_GAP];
+  const armB2 = solve2(sb, hb, UPPER_ARM, FOREARM, m => -m[1] - 0.6 * m[0]);
+  return { fb, kb, ff, kf, hip, neck, head, sb, sf, eb: armB2.mid, hb: armB2.end, ef: armF.mid, hf };
 }
 
 // The pose at time t, from game state. Returns {J, bat, shot}.
